@@ -17,6 +17,10 @@ public sealed class ValidationException(IReadOnlyDictionary<string, string[]> er
     public const string DefaultMessage = "One or more fields are invalid.";
 
     public IReadOnlyDictionary<string, string[]> Errors { get; } = errors;
+
+    /// <summary>A 400 with one field error, for rules checked against the database (e.g. an unknown <c>categoryId</c>).</summary>
+    public static ValidationException ForField(string field, string message) =>
+        new(new Dictionary<string, string[]> { [field] = [message] });
 }
 
 /// <summary>A 400 for a business rule that is not a field validation (e.g. <c>cartEmpty</c>).</summary>
