@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Store.Application.Auth.Services;
 using Store.Application.Cart.Services;
 using Store.Application.Categories.Services;
+using Store.Application.Lookups.Services;
 using Store.Application.Orders.Services;
 using Store.Application.Products.Services;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<CartMergeService>();
         services.AddScoped<CheckoutService>();
         services.AddScoped<CustomerOrderService>();
+        services.AddScoped<AdminLookupService>();
 
         return services;
     }
