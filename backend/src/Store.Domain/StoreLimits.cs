@@ -8,4 +8,7 @@ public static class StoreLimits
 
     /// <summary>Maximum different variants in one cart.</summary>
     public const int MaxCartLines = 30;
+
+    /// <summary>Highest stock an admin can set on one variant (004 spec FR-013, FR-015).</summary>
+    public const int MaxStock = 10_000;
 }
