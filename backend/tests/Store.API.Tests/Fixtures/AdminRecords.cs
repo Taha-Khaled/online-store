@@ -37,6 +37,21 @@ public static class AdminRecords
         return await context.Products.Where(product => product.Slug == slug).Select(product => product.Id).SingleAsync();
     }
 
+    public static async Task<int> ColorIdAsync(this StoreApiFactory factory, string name)
+    {
+        await using var context = factory.CreateDbContext();
+        return await context.Colors.Where(color => color.Name == name).Select(color => color.Id).SingleAsync();
+    }
+
+    public static async Task<int> SizeIdAsync(this StoreApiFactory factory, string name)
+    {
+        await using var context = factory.CreateDbContext();
+        return await context.Sizes.Where(size => size.Name == name).Select(size => size.Id).SingleAsync();
+    }
+
+    public static Task<HttpResponseMessage> AddVariantAsync(this HttpClient client, int productId, int colorId, int sizeId, int stock) =>
+        client.PostAsJsonAsync($"/api/admin/products/{productId}/variants", new { colorId, sizeId, stock });
+
     public static object ProductBody(string name, int categoryId, string? slug = null, decimal price = 500m) => new
     {
         name,
