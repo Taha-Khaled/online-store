@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
+using Store.Application.Products.Services;
 using Store.Infrastructure.Storage;
 
 namespace Store.API.Extensions;
 
 public static class UploadedImagesExtensions
 {
-    public const string RequestPath = "/images/uploads";
+    public const string RequestPath = ProductImageUrls.UploadsRequestPath;
 
     private static readonly Dictionary<string, string> ImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
