@@ -4,6 +4,15 @@ namespace Store.Domain.Entities;
 
 public class Order
 {
+    /// <summary>The only transition table: allowed next statuses; Delivered and Cancelled are final.</summary>
+    private static readonly IReadOnlyDictionary<OrderStatus, OrderStatus[]> Transitions =
+        new Dictionary<OrderStatus, OrderStatus[]>
+        {
+            [OrderStatus.Pending] = [OrderStatus.Confirmed, OrderStatus.Cancelled],
+            [OrderStatus.Confirmed] = [OrderStatus.Shipped, OrderStatus.Cancelled],
+            [OrderStatus.Shipped] = [OrderStatus.Delivered]
+        };
+
     private readonly List<OrderItem> _items = [];
 
     private Order()
@@ -75,18 +84,36 @@ public class Order
             items);
     }
 
+    /// <summary>Pending → Confirmed.</summary>
+    public void Confirm(DateTime now) => MoveTo(OrderStatus.Confirmed, now, "confirmed");
+
+    /// <summary>Confirmed → Shipped.</summary>
+    public void Ship(DateTime now) => MoveTo(OrderStatus.Shipped, now, "shipped");
+
+    /// <summary>Shipped → Delivered.</summary>
+    public void Deliver(DateTime now) => MoveTo(OrderStatus.Delivered, now, "delivered");
+
     /// <summary>
     /// Cancels a Pending or Confirmed order (domain rule). Whether a customer may cancel is decided
     /// by the application (Pending only).
     /// </summary>
-    public void Cancel(DateTime now)
+    public void Cancel(DateTime now) => MoveTo(OrderStatus.Cancelled, now, "cancelled");
+
+    /// <summary>The statuses this order may move to next (data-model.md "Order status transitions").</summary>
+    public IReadOnlyList<OrderStatus> AllowedNextStatuses() => NextStatusesFrom(Status);
+
+    /// <summary>The same table for an order that is not loaded as an entity (e.g. a projection).</summary>
+    public static IReadOnlyList<OrderStatus> NextStatusesFrom(OrderStatus status) =>
+        Transitions.TryGetValue(status, out var next) ? [.. next] : [];
+
+    private void MoveTo(OrderStatus target, DateTime now, string verb)
     {
-        if (Status is not (OrderStatus.Pending or OrderStatus.Confirmed))
+        if (!AllowedNextStatuses().Contains(target))
         {
-            throw new DomainException($"An order in status {Status} cannot be cancelled.");
+            throw new DomainException($"An order in status {Status} cannot be {verb}.");
         }
 
-        Status = OrderStatus.Cancelled;
+        Status = target;
         UpdatedAt = now;
     }
 
