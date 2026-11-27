@@ -24,7 +24,7 @@ public sealed class AdminOrderListQueryValidator : AbstractValidator<AdminOrderL
         RuleFor(query => query.Page).GreaterThanOrEqualTo(1);
         RuleFor(query => query.PageSize).InclusiveBetween(1, MaxPageSize);
         RuleFor(query => query.From)
-            .Must((query, from) => from < query.To)
+            .LessThan(query => query.To!.Value)
             .When(query => query.From.HasValue && query.To.HasValue)
             .WithMessage("'From' must be earlier than 'To'.");
     }
