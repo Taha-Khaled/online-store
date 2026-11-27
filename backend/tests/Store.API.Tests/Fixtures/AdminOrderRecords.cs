@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 
 namespace Store.API.Tests.Fixtures;
@@ -62,6 +63,21 @@ public static class AdminOrderRecords
             .Select(variant => variant.Id)
             .SingleAsync();
     }
+
+    public static async Task<int> StockOfAsync(this StoreApiFactory factory, int variantId)
+    {
+        await using var context = factory.CreateDbContext();
+        return await context.ProductVariants.Where(variant => variant.Id == variantId).Select(variant => variant.Stock).SingleAsync();
+    }
+
+    public static async Task<string> StatusOfAsync(this StoreApiFactory factory, int orderId)
+    {
+        await using var context = factory.CreateDbContext();
+        return (await context.Orders.Where(order => order.Id == orderId).Select(order => order.Status).SingleAsync()).ToString();
+    }
+
+    public static Task<HttpResponseMessage> ChangeStatusAsync(this HttpClient client, int orderId, object? status) =>
+        client.PatchAsJsonAsync($"/api/admin/orders/{orderId}/status", new { status });
 
     public static async Task<AdminOrderPage> GetAdminOrdersAsync(this HttpClient client, string query = "") =>
         await (await client.GetAsync($"/api/admin/orders{query}")).ReadOkAsync<AdminOrderPage>();
