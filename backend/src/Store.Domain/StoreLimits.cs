@@ -11,4 +11,7 @@ public static class StoreLimits
 
     /// <summary>Highest stock an admin can set on one variant (004 spec FR-013, FR-015).</summary>
     public const int MaxStock = 10_000;
+
+    /// <summary>Highest display order of a product image; a new image's "last" position is capped here.</summary>
+    public const int MaxImageDisplayOrder = 1_000;
 }
