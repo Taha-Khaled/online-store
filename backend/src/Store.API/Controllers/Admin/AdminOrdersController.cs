@@ -21,4 +21,8 @@ public sealed class AdminOrdersController(AdminOrderService orders) : Controller
     [HttpGet("{id:int}")]
     public Task<AdminOrderDetailsResponse> Get(int id, CancellationToken cancellationToken) =>
         orders.GetAsync(id, cancellationToken);
+
+    [HttpPatch("{id:int}/status")]
+    public Task<AdminOrderDetailsResponse> ChangeStatus(int id, [FromBody] ChangeOrderStatusRequest request, CancellationToken cancellationToken) =>
+        orders.ChangeStatusAsync(id, request, cancellationToken);
 }
