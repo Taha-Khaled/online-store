@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Uploaded product images (004-backend-admin, Uploads:Path default)
+Uploads/

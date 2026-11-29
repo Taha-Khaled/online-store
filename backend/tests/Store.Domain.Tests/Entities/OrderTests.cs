@@ -121,7 +121,110 @@ public class OrderTests
         order.UpdatedAt.ShouldBe(CreatedAt);
     }
 
-    private static readonly ShippingDetails Shipping = new("Test Customer", "+201000000000", "Giza", "5 Nile Street", "Ring twice");
+    /// <summary>The full table from data-model.md "Order status transitions".</summary>
+    public static readonly TheoryData<OrderStatus, OrderStatus[]> Table = new()
+    {
+        { OrderStatus.Pending, [OrderStatus.Confirmed, OrderStatus.Cancelled] },
+        { OrderStatus.Confirmed, [OrderStatus.Shipped, OrderStatus.Cancelled] },
+        { OrderStatus.Shipped, [OrderStatus.Delivered] },
+        { OrderStatus.Delivered, [] },
+        { OrderStatus.Cancelled, [] }
+    };
+
+    /// <summary>Every (from, to) pair, including from = to.</summary>
+    public static TheoryData<OrderStatus, OrderStatus> AllPairs()
+    {
+        var pairs = new TheoryData<OrderStatus, OrderStatus>();
+        foreach (var from in Enum.GetValues<OrderStatus>())
+        {
+            foreach (var to in Enum.GetValues<OrderStatus>())
+            {
+                pairs.Add(from, to);
+            }
+        }
+
+        return pairs;
+    }
+
+    [Theory]
+    [MemberData(nameof(Table))]
+    public void AllowedNextStatuses_MatchTheTable(OrderStatus status, OrderStatus[] expected)
+    {
+        CreateOrder(status).AllowedNextStatuses().ShouldBe(expected);
+        Order.NextStatusesFrom(status).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void NextStatusesFrom_IsReadOnly_SoTheTableCannotBeChanged()
+    {
+        var next = Order.NextStatusesFrom(OrderStatus.Pending);
+
+        next.ShouldNotBeOfType<OrderStatus[]>();
+        ((ICollection<OrderStatus>)next).IsReadOnly.ShouldBeTrue();
+        Should.Throw<NotSupportedException>(() => ((IList<OrderStatus>)next)[0] = OrderStatus.Delivered);
+        Order.NextStatusesFrom(OrderStatus.Pending).ShouldBe([OrderStatus.Confirmed, OrderStatus.Cancelled]);
+    }
+
+    [Theory]
+    [MemberData(nameof(AllPairs))]
+    public void Transition_AllowedPairsMove_AllOthersThrowAndKeepTheOrder(OrderStatus from, OrderStatus to)
+    {
+        var order = CreateOrder(from);
+        var later = CreatedAt.AddHours(3);
+        var allowed = Order.NextStatusesFrom(from).Contains(to);
+
+        if (allowed)
+        {
+            Move(order, to, later);
+            order.Status.ShouldBe(to);
+            order.UpdatedAt.ShouldBe(later);
+        }
+        else
+        {
+            Should.Throw<DomainException>(() => Move(order, to, later));
+            order.Status.ShouldBe(from);
+            order.UpdatedAt.ShouldBe(CreatedAt);
+        }
+
+        order.CreatedAt.ShouldBe(CreatedAt);
+    }
+
+    [Fact]
+    public void FullLifecycle_PendingToDelivered()
+    {
+        var order = CreateOrder(OrderStatus.Pending);
+
+        order.Confirm(CreatedAt.AddHours(1));
+        order.Ship(CreatedAt.AddHours(2));
+        order.Deliver(CreatedAt.AddHours(3));
+
+        order.Status.ShouldBe(OrderStatus.Delivered);
+        order.UpdatedAt.ShouldBe(CreatedAt.AddHours(3));
+        order.AllowedNextStatuses().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void RefusedTransition_MessageNamesTheCurrentStatus()
+    {
+        var order = CreateOrder(OrderStatus.Pending);
+
+        Should.Throw<DomainException>(() => order.Deliver(CreatedAt)).Message.ShouldBe("An order in status Pending cannot be delivered.");
+    }
+
+    /// <summary>Calls the domain method for a target; Pending has no method, so it is never reachable.</summary>
+    private static void Move(Order order, OrderStatus to, DateTime now)
+    {
+        switch (to)
+        {
+            case OrderStatus.Confirmed: order.Confirm(now); break;
+            case OrderStatus.Shipped: order.Ship(now); break;
+            case OrderStatus.Delivered: order.Deliver(now); break;
+            case OrderStatus.Cancelled: order.Cancel(now); break;
+            default: throw new DomainException($"No transition leads to {to}.");
+        }
+    }
+
+    private static readonly ShippingDetails Shipping =new("Test Customer", "+201000000000", "Giza", "5 Nile Street", "Ring twice");
 
     private static OrderItem Item() => new(87, "Basic Ribbed Top", "White", "S", 300m, 1);
 

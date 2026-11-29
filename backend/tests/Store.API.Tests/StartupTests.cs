@@ -8,8 +8,9 @@ using Store.API.Tests.Fixtures;
 namespace Store.API.Tests;
 
 /// <summary>
-/// US5-1/2: the API refuses to start with missing or weak JWT settings or a negative shipping fee,
-/// before touching the database (002 FR-009, 003 research R3), and Swagger is available in
+/// US5-1/2: the API refuses to start with missing or weak JWT settings, a negative shipping fee or a
+/// low-stock threshold below 1, before touching the database (002 FR-009, 003 research R3, 004
+/// research R4), and Swagger is available in
 /// Development only (FR-006).
 /// </summary>
 public class StartupTests
@@ -20,6 +21,7 @@ public class StartupTests
     [InlineData("Jwt:Issuer", "", "'Jwt:Issuer' is not configured.")]
     [InlineData("Jwt:Audience", "", "'Jwt:Audience' is not configured.")]
     [InlineData("Shop:ShippingFee", "-1", "'Shop:ShippingFee' must be 0 or more.")]
+    [InlineData("Shop:LowStockThreshold", "0", "'Shop:LowStockThreshold' must be 1 or more.")]
     public async Task InvalidRequiredSetting_StopsStartupNamingTheKey_BeforeCreatingTheDatabase(string key, string value, string message)
     {
         var factory = new OverriddenSettingFactory(key, value);

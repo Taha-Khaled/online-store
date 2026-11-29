@@ -29,4 +29,16 @@ public static class ErrorCodes
     public const string CheckoutConflict = "checkoutConflict";
     public const string OrderCannotBeCancelled = "orderCannotBeCancelled";
     public const string OrderConflict = "orderConflict";
+
+    // 004 admin (research R14)
+    public const string SlugAlreadyExists = "slugAlreadyExists";
+    public const string ProductNotReady = "productNotReady";
+    public const string VariantAlreadyExists = "variantAlreadyExists";
+    public const string StockChanged = "stockChanged";
+    public const string VariantInUse = "variantInUse";
+    public const string InvalidImage = "invalidImage";
+    public const string ImageNotFound = "imageNotFound";
+    public const string ImageConflict = "imageConflict";
+    public const string CategoryInUse = "categoryInUse";
+    public const string InvalidStatusTransition = "invalidStatusTransition";
 }

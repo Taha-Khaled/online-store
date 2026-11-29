@@ -24,5 +24,8 @@ public interface IAppDbContext
     /// <summary>Lets retrying services start each attempt with a clean state (003 research R5).</summary>
     ChangeTracker ChangeTracker { get; }
 
+    /// <summary>Lets the admin stock update send the client's version token as the original value (004 research R6).</summary>
+    EntityEntry<TEntity> Entry<TEntity>(TEntity entity) where TEntity : class;
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

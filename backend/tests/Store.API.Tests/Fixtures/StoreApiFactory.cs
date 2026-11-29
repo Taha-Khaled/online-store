@@ -34,9 +34,13 @@ public class StoreApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         DatabaseName = $"StoreTests_{Guid.NewGuid():N}";
         ConnectionString = new SqlConnectionStringBuilder(server) { InitialCatalog = DatabaseName }.ConnectionString;
+        UploadsPath = Path.Combine(Path.GetTempPath(), "StoreTestUploads", DatabaseName);
     }
 
     public string DatabaseName { get; }
+
+    /// <summary>This factory's own uploads folder (004 research R16), deleted on dispose.</summary>
+    public string UploadsPath { get; }
 
     public string ConnectionString { get; }
 
@@ -52,6 +56,10 @@ public class StoreApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await base.DisposeAsync();
         await using var context = CreateDbContext();
         await context.Database.EnsureDeletedAsync();
+        if (Directory.Exists(UploadsPath))
+        {
+            Directory.Delete(UploadsPath, recursive: true);
+        }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -63,6 +71,7 @@ public class StoreApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:Key", JwtKey);
         builder.UseSetting("Jwt:Issuer", JwtIssuer);
         builder.UseSetting("Jwt:Audience", JwtAudience);
+        builder.UseSetting("Uploads:Path", UploadsPath);
 
         builder.ConfigureTestServices(services =>
         {

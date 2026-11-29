@@ -62,6 +62,10 @@ public sealed class ErrorTestController : ControllerBase
     [Microsoft.AspNetCore.Authorization.Authorize(Policy = Store.API.Authorization.Policies.CustomerOnly)]
     public IActionResult CustomerOnly() => Ok();
 
+    [HttpGet("admin-only")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Policy = Store.API.Authorization.Policies.AdminOnly)]
+    public IActionResult AdminOnly() => Ok();
+
     [HttpGet("unexpected")]
     public IActionResult Unexpected() => throw new InvalidOperationException(SecretDetail);
 

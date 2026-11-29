@@ -8,6 +8,7 @@ using Store.Infrastructure;
 using Microsoft.Extensions.Options;
 using Store.Infrastructure.Security;
 using Store.Infrastructure.Seeding;
+using Store.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,8 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.PostConfigure<SeedOptions>(options =>
     options.ImagesPath ??= Path.Combine(builder.Environment.ContentRootPath, "SeedImages"));
+builder.Services.PostConfigure<UploadsOptions>(options =>
+    options.Path ??= Path.Combine(builder.Environment.ContentRootPath, "Uploads"));
 
 builder.Services
     .AddControllers(options =>
@@ -48,6 +51,7 @@ app.UseExceptionHandler(_ => { });
 app.UseStatusCodePages(ErrorResponseWriter.WriteStatusCodePageAsync);
 app.UseHttpsRedirection();
 app.UseProductImages();
+app.UseUploadedImages();
 app.UseSwaggerInDevelopment();
 app.UseAuthentication();
 app.UseAuthorization();

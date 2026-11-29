@@ -20,4 +20,20 @@ public class ProductImage
 
     public Product Product { get; private set; } = null!;
     public Color? Color { get; private set; }
+
+    /// <summary>Makes this the main image of its group (product + color). The caller clears the previous main.</summary>
+    public void MarkMain() => IsMain = true;
+
+    public void ClearMain() => IsMain = false;
+
+    /// <summary>Position within its group, 1 to <see cref="StoreLimits.MaxImageDisplayOrder"/>.</summary>
+    public void SetDisplayOrder(int displayOrder)
+    {
+        if (displayOrder is < 1 or > StoreLimits.MaxImageDisplayOrder)
+        {
+            throw new DomainException($"Display order must be between 1 and {StoreLimits.MaxImageDisplayOrder}.");
+        }
+
+        DisplayOrder = displayOrder;
+    }
 }

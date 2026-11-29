@@ -4,6 +4,7 @@ public class ProductVariant
 {
     public ProductVariant(int productId, int colorId, int sizeId, string sku, int stock)
     {
+        EnsureStockInRange(stock);
         ProductId = productId;
         ColorId = colorId;
         SizeId = sizeId;
@@ -40,6 +41,22 @@ public class ProductVariant
     {
         EnsurePositive(quantity);
         Stock += quantity;
+    }
+
+    /// <summary>Sets the counted stock (admin stock update, spec FR-015); same range as on create.</summary>
+    public void SetStock(int stock)
+    {
+        EnsureStockInRange(stock);
+        Stock = stock;
+    }
+
+    /// <summary>Stock is never negative (constitution IV) and never above <see cref="StoreLimits.MaxStock"/>.</summary>
+    private static void EnsureStockInRange(int stock)
+    {
+        if (stock is < 0 or > StoreLimits.MaxStock)
+        {
+            throw new DomainException($"Stock must be between 0 and {StoreLimits.MaxStock}.");
+        }
     }
 
     private static void EnsurePositive(int quantity)
