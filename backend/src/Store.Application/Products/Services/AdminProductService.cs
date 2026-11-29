@@ -148,6 +148,31 @@ public sealed class AdminProductService(
         return await GetAsync(product.Id, cancellationToken);
     }
 
+    /// <summary>
+    /// Changes name, slug, description, price, category and featured flag (spec FR-010; research R5).
+    /// Same rules as create; a null slug keeps the current one; the active flag is not touched.
+    /// Carts follow the new price; orders keep their stored item prices.
+    /// </summary>
+    public async Task<AdminProductDetailsResponse> UpdateAsync(
+        int productId,
+        SaveProductRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var details = Normalize(request);
+        await saveValidator.ValidateOrThrowAsync(details, cancellationToken);
+        var product = await db.Products.SingleOrDefaultAsync(candidate => candidate.Id == productId, cancellationToken)
+            ?? throw ProductNotFound();
+        await EnsureChildCategoryAsync(details.CategoryId, cancellationToken);
+        var slug = details.Slug is null ? product.Slug : ResolveSlug(details);
+        await EnsureSlugAvailableAsync(slug, productId, cancellationToken);
+
+        product.UpdateDetails(details.CategoryId, details.Name!, slug, details.Description!, details.Price, details.IsFeatured);
+        await SaveWithSlugCheckAsync(slug, productId, cancellationToken);
+
+        logger.LogInformation("Product {ProductId} updated in category {CategoryId}", productId, product.CategoryId);
+        return await GetAsync(productId, cancellationToken);
+    }
+
     public async Task<AdminProductDetailsResponse> SetStatusAsync(
         int productId,
         SetProductStatusRequest request,
