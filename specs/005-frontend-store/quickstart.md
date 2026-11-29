@@ -45,18 +45,28 @@ The e2e run never uses the developer's `OnlineStore` database. Playwright starts
 `OnlineStore_E2E` (created, migrated and seeded on first start, reused afterwards) and the store as
 a production build.
 
+Set the three values once as Windows user environment variables (like `STORE_TEST_SQLSERVER`), so
+they survive reboots and temp-folder cleanup. The passwords are local test values of your choice;
+they never go into the repository.
+
 ```powershell
+# once; open a new terminal afterwards
+[Environment]::SetEnvironmentVariable("E2E_SQL_CONNECTION", "Server=localhost\MSSQLSERVER01;Database=OnlineStore_E2E;Integrated Security=true;TrustServerCertificate=true", "User")
+[Environment]::SetEnvironmentVariable("E2E_ADMIN_PASSWORD", "<seed admin password for the e2e database>", "User")
+[Environment]::SetEnvironmentVariable("E2E_CUSTOMER_PASSWORD", "<seed customer password for the e2e database>", "User")
+
 cd frontend
 npx playwright install chromium        # once
-$env:E2E_SQL_CONNECTION = "Server=localhost\MSSQLSERVER01;Database=OnlineStore_E2E;Integrated Security=true;TrustServerCertificate=true"
-$env:E2E_ADMIN_PASSWORD = "<seed admin password for the e2e database>"
-$env:E2E_CUSTOMER_PASSWORD = "<seed customer password for the e2e database>"
 npm run test:e2e
 ```
 
 The config passes these to the API as `ConnectionStrings__Store`, `Seed__AdminPassword` and
 `Seed__CustomerPassword` (the remaining API secrets come from its User Secrets). Ports: API 5103,
 store 3000; both must be free.
+
+The seed passwords are applied only when `OnlineStore_E2E` is first created and seeded. **If the
+password values are lost or changed**, drop `OnlineStore_E2E`; the next `npm run test:e2e` creates
+and seeds it again with the current values.
 
 Reset the e2e database (only `OnlineStore_E2E`):
 
