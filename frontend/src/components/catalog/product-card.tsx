@@ -12,7 +12,7 @@ interface ProductCardProps {
   preload?: boolean
 }
 
-export function ProductCard({ product, preload = false }: ProductCardProps) {
+export function ProductCard({ product, preload = false }: Readonly<ProductCardProps>) {
   const src = imageSrc(product.mainImageUrl, getConfig().imagesBaseUrl)
   const colorNames = product.colors.map((color) => color.name).join(', ')
 
