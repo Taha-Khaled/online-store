@@ -85,6 +85,9 @@ public static class AdminRecords
         isFeatured = false
     };
 
+    public static Task<HttpResponseMessage> PutProductAsync(this HttpClient client, int productId, object body) =>
+        client.PutAsJsonAsync($"/api/admin/products/{productId}", body);
+
     public static Task<HttpResponseMessage> CreateProductAsync(this HttpClient client, object body) =>
         client.PostAsJsonAsync("/api/admin/products", body);
 
