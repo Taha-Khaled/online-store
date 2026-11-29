@@ -98,6 +98,71 @@ public sealed class AdminVariantService(
         return await GetVariantAsync(variantId, cancellationToken);
     }
 
+    /// <summary>
+    /// Deletes a variant that no order uses (research R8). Cart lines go with it through the cascade
+    /// foreign key; an active product left without variants is deactivated in the same save. If a
+    /// checkout adds an order line meanwhile, the restrict foreign key refuses the delete and the
+    /// re-check reports 409 <c>variantInUse</c>.
+    /// </summary>
+    public async Task DeleteAsync(int variantId, CancellationToken cancellationToken = default)
+    {
+        var variant = await db.ProductVariants
+            .Include(candidate => candidate.Product)
+            .SingleOrDefaultAsync(candidate => candidate.Id == variantId, cancellationToken)
+            ?? throw VariantNotFound();
+
+        if (await IsInUseAsync(variantId, cancellationToken))
+        {
+            throw VariantInUse(variantId);
+        }
+
+        db.ProductVariants.Remove(variant);
+        var product = variant.Product;
+        var deactivate = product.IsActive && !await HasOtherVariantsAsync(variant, cancellationToken);
+        if (deactivate)
+        {
+            product.Deactivate();
+        }
+
+        await SaveWithInUseCheckAsync(variantId, cancellationToken);
+        logger.LogInformation(
+            "Variant {VariantId} of product {ProductId} deleted; product deactivated: {Deactivated}",
+            variantId,
+            product.Id,
+            deactivate);
+    }
+
+    private async Task SaveWithInUseCheckAsync(int variantId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            if (!await IsInUseAsync(variantId, cancellationToken))
+            {
+                throw;
+            }
+
+            throw VariantInUse(variantId);
+        }
+    }
+
+    private Task<bool> IsInUseAsync(int variantId, CancellationToken cancellationToken) =>
+        db.OrderItems.AnyAsync(item => item.ProductVariantId == variantId, cancellationToken);
+
+    private Task<bool> HasOtherVariantsAsync(ProductVariant variant, CancellationToken cancellationToken) =>
+        db.ProductVariants.AnyAsync(
+            candidate => candidate.ProductId == variant.ProductId && candidate.Id != variant.Id,
+            cancellationToken);
+
+    private ConflictException VariantInUse(int variantId)
+    {
+        logger.LogInformation("Delete of variant {VariantId} refused: it is used by an order", variantId);
+        return new ConflictException(ErrorCodes.VariantInUse, "This variant is part of an order and cannot be deleted.");
+    }
+
     /// <summary>After a conflicting save: the variant as it is now, or 404 if it was deleted meanwhile.</summary>
     private async Task<AppException> CurrentStockConflictAsync(int variantId, CancellationToken cancellationToken)
     {

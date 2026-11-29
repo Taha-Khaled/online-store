@@ -24,4 +24,12 @@ public sealed class AdminVariantsController(AdminVariantService variants) : Cont
     [HttpPut("variants/{id:int}")]
     public Task<AdminVariantResponse> SetStock(int id, [FromBody] UpdateVariantStockRequest request, CancellationToken cancellationToken) =>
         variants.SetStockAsync(id, request, cancellationToken);
+
+    [HttpDelete("variants/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await variants.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
 }
