@@ -21,7 +21,7 @@ Missing or non-absolute values stop the server at startup with a message naming 
 | `store_user` | base64url JSON `{ id, fullName, email, role }` | same as `store_rt` | same |
 
 - Written only by: the proxy (renewal), `loginAction`, `registerAction`. Deleted by: the proxy
-  (rejected renewal), `logoutAction`.
+  (rejected renewal), `logoutAction`, and the `/auth/session-ended` Route Handler.
 - Never written to `localStorage`/`sessionStorage`, page HTML, RSC payload or props of Client
   Components. Client Components receive at most `{ fullName, role }`.
 
@@ -52,6 +52,13 @@ Missing or non-absolute values stop the server at startup with a message naming 
 | `logoutAction` | — | `POST /api/auth/logout { refreshToken }` (errors ignored) | always delete cookies; redirect `/` | — |
 
 Every action re-validates its input with the same zod schema on the server before calling the API.
+
+## Route Handler `GET /auth/session-ended?returnUrl=<path>`
+
+Used by protected pages when the API answers 401 during rendering (Server Components cannot delete
+cookies). Deletes the three cookies, then redirects to `/login?returnUrl=<safeReturnUrl(returnUrl, '/')>`.
+Without it, `/login` would see the old cookies and the proxy would send the user back to the page,
+which would get 401 again (a redirect loop). No API call.
 
 ## Errors (`ApiError`)
 

@@ -14,11 +14,13 @@ All pages are Server Components unless marked (C) for the interactive part insid
 | `/not-allowed` (rewrite target) | — | — | "You don't have access to this page", link home; status 403 |
 | not found | — | — | `not-found.tsx`: message + links to home and products; status 404 |
 | error | — | — | `error.tsx` (C, required by Next.js): friendly message, "Try again" + home link |
+| root-layout error | — | — | `global-error.tsx` (C, own `<html>`/`<body>`): same message and links; for errors the root layout itself throws |
+| `/auth/session-ended` | all (Route Handler) | — | clears session cookies, redirects to login ([session.md](session.md#route-handler-get-authsession-endedreturnurlpath)) |
 
 ## Layout (every page)
 
 Header: logo → `/`; category menu (C for open/close; data from `GET /api/categories` on the
-server): each top level links to `/products?category=<slug>`, children likewise; search box (GET
+server; if that call fails the menu renders empty and the page still works): each top level links to `/products?category=<slug>`, children likewise; search box (GET
 form to `/products?search=`); account menu: visitor → "Log in", "Register"; logged in →
 full name + "Log out" (form posting `logoutAction`), admins also "Admin"; cart slot (empty element
 reserved for 006). Footer: store name, category links.

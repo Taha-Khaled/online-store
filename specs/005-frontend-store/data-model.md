@@ -70,7 +70,9 @@ Visitor ──login/register──▶ Active ──access exp − 30 s──▶ 
 | `sort` | `newest \| priceAsc \| priceDesc \| nameAsc` | — | `newest` |
 | `page` | integer | ≥ 1 | 1 |
 
-Page size is always 12. Canonical URL omits defaults; changing any filter or the sort resets
+Page size is always 12. A `category` in an invalid format (e.g. `Shoes!!`) is dropped like any
+other invalid value and all products are shown; a well-formed slug the API does not know shows the
+404 page. Canonical URL omits defaults; changing any filter or the sort resets
 `page`.
 
 ## Variant selection (product page, client state)

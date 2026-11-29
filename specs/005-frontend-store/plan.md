@@ -58,7 +58,7 @@ refresh, logout, me)
 
 | Principle / rule | Status | How |
 |---|---|---|
-| III. BFF: JWT in httpOnly, Secure cookie on the store's domain, forwarded from the server | ✅ | `store_at`/`store_rt`/`store_user` httpOnly, SameSite Lax; Bearer added by the server client ([R4](research.md#r4-cookies), [R5](research.md#r5-server-side-api-client)); Secure in production — see Complexity Tracking |
+| III. BFF: JWT in httpOnly, Secure cookie on the store's domain, forwarded from the server | ✅ | `store_at`/`store_rt`/`store_user` httpOnly, SameSite Lax; Bearer added by the server client ([R4](research.md#r4-cookies), [R5](research.md#r5-server-side-api-client)); Secure in production (HTTPS), plain-HTTP local development exempt (1.8.3) |
 | III. Browser never calls the API (except public images) | ✅ | no client-side fetch to the API; `API_BASE_URL` server-only; images via `/_next/image` so not even images ([R9](research.md#r9-images)); e2e network check |
 | III. API reads token only from the Bearer header, never sets cookies | ✅ | unchanged backend; cookies are set by the store only |
 | III. Secrets never committed | ✅ | `.env.local` git-ignored; `.env.example` holds only local URLs; e2e passwords from env |
@@ -78,8 +78,7 @@ refresh, logout, me)
 | Workflow: local DB only; other DBs need approval | ✅ | e2e uses local `OnlineStore_E2E`, never `OnlineStore` |
 | AI-assisted critical areas (variants/stock, checkout, order transitions) | n/a | no stock or order logic in the frontend; variant picker only reads `inStock`/`maxQuantity` |
 
-**Post-design re-check (after Phase 1)**: unchanged — all ✅; the one deviation is in Complexity
-Tracking.
+**Post-design re-check (after Phase 1 and the analysis fixes)**: all ✅; no deviations.
 
 ## Project Structure
 
@@ -110,7 +109,8 @@ frontend/
 ├── src/
 │   ├── proxy.ts                         # renewal + route rules
 │   ├── app/
-│   │   ├── layout.tsx  globals.css  not-found.tsx  error.tsx
+│   │   ├── layout.tsx  globals.css  not-found.tsx  error.tsx  global-error.tsx
+│   │   ├── auth/session-ended/route.ts          # clears cookies → login (no redirect loop)
 │   │   ├── (store)/page.tsx                       # home
 │   │   ├── (store)/products/page.tsx
 │   │   ├── (store)/products/[slug]/page.tsx
@@ -148,7 +148,9 @@ top-level. Vitest tests in `tests/`, Playwright in `e2e/`. Nothing under `backen
 
 1. **Renewal only in the proxy** ([R1](research.md#r1-where-cookies-can-be-written-the-key-constraint)):
    decode `exp`, renew within 30 s, write the new pair to the request (this render) and the response
-   (browser). Server Components never renew; a 401 there = visitor for that render.
+   (browser). Server Components never renew; a 401 on a protected page redirects to the
+   `/auth/session-ended` Route Handler, which clears the cookies before sending the user to login,
+   so the proxy cannot bounce them back (no redirect loop).
 2. **Single-flight + 30 s cache** keyed by SHA-256 of the refresh token
    ([R3](research.md#r3-single-renewal-per-refresh-token-fr-008-critical)); rejected results cached,
    network/5xx not cached and not clearing cookies. Explained in the task and tested directly
@@ -160,7 +162,9 @@ top-level. Vitest tests in `tests/`, Playwright in `e2e/`. Nothing under `backen
    filters/sort/pagination re-render on the server.
 6. **Forms**: shared zod schemas on client and in the Server Action; API field errors mapped onto
    fields; login errors always generic.
-7. **No client fetches**: Client Components get data as props from Server Components; mutations are
+7. **API down**: the root layout catches a failed category load and renders an empty menu;
+   `global-error.tsx` covers anything else thrown in the root layout.
+8. **No client fetches**: Client Components get data as props from Server Components; mutations are
    Server Actions.
 
 ## Acceptance criteria → tests
@@ -188,6 +192,4 @@ top-level. Vitest tests in `tests/`, Playwright in `e2e/`. Nothing under `backen
 
 ## Complexity Tracking
 
-| Deviation | Why Needed | Simpler Alternative Rejected Because |
-|---|---|---|
-| Cookies are Secure only in production (constitution III says "httpOnly, Secure") | local dev runs `next dev` over plain HTTP; constitution Deployment already requires HTTPS before release | a local HTTPS setup (certificates for Node and the API) adds setup cost for no security gain on localhost; confirmed spec default |
+None. (Secure cookies only over HTTPS is constitution III as of 1.8.3.)

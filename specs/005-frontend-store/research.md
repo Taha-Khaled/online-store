@@ -20,9 +20,12 @@ Sources: the Next.js 16.4.6 docs bundled in the `next` package (`dist/docs`), th
 - **Server Actions**: the proxy also runs for Server Action POSTs on matched routes
   (`proxy.md` "Execution order"), so actions see a fresh token too. Per the docs, actions still
   check the session themselves and never rely on the proxy alone.
-- **A 401 inside a Server Component** (e.g. `/api/auth/me` on `/account`): the session is treated as
-  logged out for that render (redirect to login for protected pages). No renewal there. The next
-  request reaches the proxy, which clears the cookies if the refresh token is also rejected.
+- **A 401 inside a Server Component** (e.g. `/api/auth/me` on `/account`): no renewal there. A
+  protected page redirects to the Route Handler `/auth/session-ended?returnUrl=<path>`, which
+  deletes the three cookies and redirects to `/login?returnUrl=<path>`. Redirecting straight to
+  `/login` would loop: the cookies would still be present, so the proxy would treat the user as
+  logged in and send them from `/login` back to the page (analysis finding U1). Cases: the API is
+  down so renewal `failed`, or the user no longer exists.
 - **Alternatives rejected**: renewal in a Route Handler called by the browser (an extra round trip
   on every expiry, and the first render would still use the expired token); renewal in Server
   Components (cannot save cookies, see above).
@@ -74,7 +77,8 @@ Sources: the Next.js 16.4.6 docs bundled in the `next` package (`dist/docs`), th
   | `store_rt` | refresh token | until `refreshTokenExpiresAt` |
   | `store_user` | base64url JSON `{ id, fullName, email, role }` | until `refreshTokenExpiresAt` |
 
-  All: `httpOnly`, `sameSite: 'lax'`, `path: '/'`, `secure` when `NODE_ENV === 'production'`.
+  All: `httpOnly`, `sameSite: 'lax'`, `path: '/'`, `secure` when `NODE_ENV === 'production'`
+  (constitution 1.8.3: Secure over HTTPS; plain-HTTP local development exempt).
 - **Why a user cookie**: the access token has no full name (002 claims: `sub`, `email`, `role`), and
   the header must show the name without an API call on every page. It is httpOnly too, so the name
   never needs to reach browser JavaScript as a token-bearing value. It is unverified: used only for
