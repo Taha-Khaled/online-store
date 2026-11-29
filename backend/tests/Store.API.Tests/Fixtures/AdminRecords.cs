@@ -23,8 +23,28 @@ public sealed record AdminProductBody(
     List<AdminVariantBody> Variants,
     List<AdminImageBody> Images);
 
+public sealed record AdminListCategoryBody(int Id, string Name);
+
+public sealed record AdminProductListItemBody(
+    int Id,
+    string Name,
+    string Slug,
+    AdminListCategoryBody Category,
+    decimal Price,
+    bool IsActive,
+    bool IsFeatured,
+    int VariantCount,
+    int TotalStock,
+    string? MainImageUrl,
+    bool HasLowStock);
+
+public sealed record AdminProductPage(List<AdminProductListItemBody> Items, int Page, int PageSize, int TotalCount, int TotalPages);
+
 public static class AdminRecords
 {
+    public static async Task<AdminProductPage> GetAdminProductsAsync(this HttpClient client, string query = "") =>
+        await (await client.GetAsync($"/api/admin/products{query}")).ReadOkAsync<AdminProductPage>();
+
     public static async Task<int> CategoryIdAsync(this StoreApiFactory factory, string slug)
     {
         await using var context = factory.CreateDbContext();
