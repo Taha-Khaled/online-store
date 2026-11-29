@@ -59,6 +59,18 @@ Removed sections:
   - Project Workflow → Work items: "there are no external issues" replaced by: each feature is
     tracked by one GitHub issue, and the feature's PR description includes `Closes #<issue>`.
 
+1.7.5 → 1.8.0 (MINOR):
+  - Project Workflow → Approved dependencies: added frontend test tools `vitest`,
+    `@vitest/coverage-v8`, `@testing-library/react`, `@testing-library/user-event`,
+    `@testing-library/jest-dom`, `jsdom`, `msw`, `@playwright/test`.
+  - Project Workflow → Coverage: frontend coverage rule (80% lines and branches on changed code,
+    measured with Vitest; exclusions for generated shadcn/ui components, Next.js config files and
+    type-only files; Playwright end-to-end tests run against the local backend and do not count
+    toward coverage).
+  - Project Workflow → Frontend language: TypeScript in strict mode.
+  - Reason: 005-frontend-store is the first frontend feature and needs approved test tools and a
+    frontend coverage rule before its spec is written.
+
 Follow-up TODOs:
   - None.
 
@@ -257,6 +269,11 @@ this section applies.
 - **Coverage**: changed code must reach 80% line and branch coverage. Excluded from coverage:
   EF Core migrations, entity configurations, seed data, `Program.cs` and DI registration, and
   DTOs without logic.
+- **Frontend coverage**: changed frontend code must reach 80% line and branch coverage,
+  measured with Vitest. Excluded from coverage: generated shadcn/ui components
+  (`components/ui/**`), Next.js config files, and type-only files. Playwright end-to-end tests
+  run against the local backend and are not counted in coverage.
+- **Frontend language**: the frontend uses TypeScript in strict mode.
 - **Local database**: the local SQL Server instance used for development is not a real
   database. The agent may create and apply migrations and run seeding against it without
   asking. Any other database requires approval.
@@ -272,6 +289,9 @@ this section applies.
     local SQL Server instance (one uniquely named database per test, dropped afterwards).
   - Frontend: `next`, `react`, `react-dom`, `tailwindcss`, shadcn/ui components,
     `lucide-react`, `zod`, `react-hook-form`
+  - Frontend tests: `vitest`, `@vitest/coverage-v8`, `@testing-library/react`,
+    `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom`, `msw`,
+    `@playwright/test`
   - Anything else requires approval.
 - **Frontend/backend separation**: database and backend work belong to the backend side.
   Frontend work is always done in separate tasks, branches, and PRs.
@@ -291,4 +311,4 @@ this section applies.
   Security and Data Access principles checked explicitly (see Quality Gates). Plans produced by
   `/speckit-plan` must pass a Constitution Check against this document.
 
-**Version**: 1.7.5 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-26
+**Version**: 1.8.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
