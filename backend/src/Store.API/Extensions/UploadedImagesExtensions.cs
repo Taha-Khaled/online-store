@@ -24,8 +24,8 @@ public static class UploadedImagesExtensions
     /// </summary>
     public static WebApplication UseUploadedImages(this WebApplication app)
     {
-        var uploadsPath = app.Services.GetRequiredService<IOptions<UploadsOptions>>().Value.Path
-            ?? throw new InvalidOperationException("The uploads folder ('Uploads:Path') is not configured.");
+        // Program.cs always sets a default (<ContentRoot>/Uploads) through PostConfigure.
+        var uploadsPath = app.Services.GetRequiredService<IOptions<UploadsOptions>>().Value.Path!;
         Directory.CreateDirectory(uploadsPath);
 
         app.UseStaticFiles(new StaticFileOptions
