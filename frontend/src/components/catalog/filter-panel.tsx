@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type FormEvent, useId, useState } from 'react'
+import { type SubmitEvent, useId, useOptimistic, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { FilterOptions } from '@/lib/api/types'
@@ -21,15 +21,26 @@ function readPrice(form: FormData, name: string): number | undefined {
   return raw === '' ? undefined : Number(raw)
 }
 
-/** Every change writes the canonical URL (page reset); the page re-renders on the server. */
-export function FilterPanel({ query, options }: Readonly<FilterPanelProps>) {
+/**
+ * Every change writes the canonical URL (page reset); the page re-renders on the server.
+ * The controls show the change at once (optimistic) until the new page arrives.
+ */
+export function FilterPanel({ query: serverQuery, options }: Readonly<FilterPanelProps>) {
   const router = useRouter()
   const id = useId()
   const [priceError, setPriceError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+  const [query, setOptimisticQuery] = useOptimistic(serverQuery)
 
-  const apply = (change: Partial<ProductListQuery>) => router.push(productsHref(updateQuery(query, change)))
+  const apply = (change: Partial<ProductListQuery>) => {
+    const next = updateQuery(query, change)
+    startTransition(() => {
+      setOptimisticQuery(next)
+      router.push(productsHref(next))
+    })
+  }
 
-  const applyPrices = (event: FormEvent<HTMLFormElement>) => {
+  const applyPrices = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const minPrice = readPrice(form, 'minPrice')
@@ -46,7 +57,7 @@ export function FilterPanel({ query, options }: Readonly<FilterPanelProps>) {
     query.color.length > 0 || query.size.length > 0 || query.minPrice !== undefined || query.maxPrice !== undefined || query.featured
 
   return (
-    <div className="flex flex-col gap-6 text-sm">
+    <div className="flex flex-col gap-6 text-sm" aria-busy={isPending}>
       {options.colors.length > 0 && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 font-semibold">Colors</legend>
@@ -59,7 +70,7 @@ export function FilterPanel({ query, options }: Readonly<FilterPanelProps>) {
                 className="size-4"
               />
               <span aria-hidden="true" className="size-4 rounded-full border" style={{ backgroundColor: color.hexCode }} />
-              {color.name}
+              <span>{color.name}</span>
             </label>
           ))}
         </fieldset>
@@ -80,7 +91,7 @@ export function FilterPanel({ query, options }: Readonly<FilterPanelProps>) {
                   onChange={() => apply({ size: toggle(query.size, size.name) })}
                   className="sr-only"
                 />
-                {size.name}
+                <span>{size.name}</span>
               </label>
             ))}
           </div>
@@ -135,7 +146,7 @@ export function FilterPanel({ query, options }: Readonly<FilterPanelProps>) {
           onChange={() => apply({ featured: !query.featured })}
           className="size-4"
         />
-        Featured only
+        <span>Featured only</span>
       </label>
 
       {hasFilters && (
