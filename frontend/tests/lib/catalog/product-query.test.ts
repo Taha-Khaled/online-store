@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  categoryHref,
   emptyQuery,
   PAGE_SIZE,
   parseProductQuery,
@@ -151,5 +152,12 @@ describe('toApiParams', () => {
       page: 1,
       pageSize: 12,
     })
+  })
+})
+
+describe('categoryHref', () => {
+  it('links to the product list of one category', () => {
+    expect(categoryHref('shoes')).toBe('/products?category=shoes')
+    expect(categoryHref('men-t-shirts')).toBe('/products?category=men-t-shirts')
   })
 })

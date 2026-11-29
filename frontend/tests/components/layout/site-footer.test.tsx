@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SiteFooter } from '@/components/layout/site-footer'
+import { categories } from '../../fixtures/catalog'
 
 describe('SiteFooter', () => {
   it('states EGP prices and links to all products', () => {
@@ -9,16 +10,15 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('link', { name: 'All products' })).toHaveAttribute('href', '/products')
   })
 
-  it('renders extra category links in the footer navigation', () => {
-    render(
-      <SiteFooter
-        categoryLinks={
-          <li>
-            <a href="/products?category=men">Men</a>
-          </li>
-        }
-      />,
-    )
-    expect(screen.getByRole('navigation', { name: 'Footer' })).toContainElement(screen.getByRole('link', { name: 'Men' }))
+  it('links to each top-level category', () => {
+    render(<SiteFooter categories={categories} />)
+    const nav = screen.getByRole('navigation', { name: 'Footer' })
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'All products',
+      'Men',
+      'Women',
+      'Shoes',
+    ])
+    expect(within(nav).getByRole('link', { name: 'Men' })).toHaveAttribute('href', '/products?category=men')
   })
 })

@@ -11,9 +11,9 @@ interface SiteHeaderProps {
   accountMenu?: ReactNode
 }
 
-export function SiteHeader({ categoryMenu, accountMenu }: SiteHeaderProps) {
+export function SiteHeader({ categoryMenu, accountMenu }: Readonly<SiteHeaderProps>) {
   return (
-    <header className="border-b bg-background">
+    <header className="relative border-b bg-background">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
         {categoryMenu}
         <Link href="/" className="text-lg font-semibold tracking-tight">

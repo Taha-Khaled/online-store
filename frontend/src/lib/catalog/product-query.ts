@@ -99,6 +99,11 @@ export function productsHref(query: ProductListQuery): string {
   return search ? `/products?${search}` : '/products'
 }
 
+/** `/products` link showing one category. */
+export function categoryHref(slug: string): string {
+  return productsHref({ ...emptyQuery(), category: slug })
+}
+
 /** Applies a change to the filters or sort; any change other than the page goes back to page 1. */
 export function updateQuery(query: ProductListQuery, change: Partial<ProductListQuery>): ProductListQuery {
   return { ...query, page: 1, ...change }

@@ -1,13 +1,9 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { CategoryNode } from '@/lib/api/types'
+import { categoryHref } from '@/lib/catalog/product-query'
 import { STORE_NAME } from '@/lib/site'
 
-interface SiteFooterProps {
-  /** Category links (US1). */
-  categoryLinks?: ReactNode
-}
-
-export function SiteFooter({ categoryLinks }: SiteFooterProps) {
+export function SiteFooter({ categories = [] }: Readonly<{ categories?: CategoryNode[] }>) {
   return (
     <footer className="mt-12 border-t bg-muted/40">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:justify-between">
@@ -22,7 +18,13 @@ export function SiteFooter({ categoryLinks }: SiteFooterProps) {
                 All products
               </Link>
             </li>
-            {categoryLinks}
+            {categories.map((category) => (
+              <li key={category.slug}>
+                <Link href={categoryHref(category.slug)} className="hover:text-foreground">
+                  {category.name}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>
