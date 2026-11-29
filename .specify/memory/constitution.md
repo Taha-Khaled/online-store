@@ -77,6 +77,15 @@ Removed sections:
   - Reason: issue #11 covers 005-frontend-store, 006 and 007; closing it with the first PR would
     leave the remaining work untracked.
 
+1.8.1 → 1.8.2 (PATCH):
+  - Project Workflow → Frontend runtime: Node.js 24 LTS.
+  - Project Workflow → Approved dependencies: Frontend adds `@hookform/resolvers`, `server-only`
+    and the shadcn/ui component dependencies `radix-ui`, `class-variance-authority`, `clsx`,
+    `tailwind-merge`, `tw-animate-css`; new Frontend tooling group: `typescript`, `@types/node`,
+    `@types/react`, `@types/react-dom`, `eslint`, `eslint-config-next`, `@tailwindcss/postcss`.
+  - Reason: approved by the developer during the 005-frontend-store plan (research R13); the latest
+    frontend test tools (vitest 5, msw 3, jsdom 31, eslint 10) require Node.js 22.12 or later.
+
 Follow-up TODOs:
   - None.
 
@@ -281,6 +290,7 @@ this section applies.
   (`components/ui/**`), Next.js config files, and type-only files. Playwright end-to-end tests
   run against the local backend and are not counted in coverage.
 - **Frontend language**: the frontend uses TypeScript in strict mode.
+- **Frontend runtime**: Node.js 24 LTS.
 - **Local database**: the local SQL Server instance used for development is not a real
   database. The agent may create and apply migrations and run seeding against it without
   asking. Any other database requires approval.
@@ -295,7 +305,11 @@ this section applies.
     `Microsoft.AspNetCore.Mvc.Testing`, `coverlet.collector`. Integration tests run against the
     local SQL Server instance (one uniquely named database per test, dropped afterwards).
   - Frontend: `next`, `react`, `react-dom`, `tailwindcss`, shadcn/ui components,
-    `lucide-react`, `zod`, `react-hook-form`
+    `lucide-react`, `zod`, `react-hook-form`, `@hookform/resolvers`, `server-only`, and the
+    shadcn/ui component dependencies `radix-ui`, `class-variance-authority`, `clsx`,
+    `tailwind-merge`, `tw-animate-css`
+  - Frontend tooling: `typescript`, `@types/node`, `@types/react`, `@types/react-dom`, `eslint`,
+    `eslint-config-next`, `@tailwindcss/postcss`
   - Frontend tests: `vitest`, `@vitest/coverage-v8`, `@testing-library/react`,
     `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom`, `msw`,
     `@playwright/test`
@@ -318,4 +332,4 @@ this section applies.
   Security and Data Access principles checked explicitly (see Quality Gates). Plans produced by
   `/speckit-plan` must pass a Constitution Check against this document.
 
-**Version**: 1.8.1 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
+**Version**: 1.8.2 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
