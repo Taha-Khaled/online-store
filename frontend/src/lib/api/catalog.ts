@@ -1,4 +1,5 @@
 import 'server-only'
+import { unstable_rethrow } from 'next/navigation'
 import { apiFetch } from './client'
 import { isApiError } from './errors'
 import type {
@@ -26,6 +27,16 @@ export interface ProductListParams {
 
 export function getCategories(): Promise<CategoryNode[]> {
   return apiFetch<CategoryNode[]>('/api/categories')
+}
+
+/** The category tree, or none when it cannot be loaded: navigation must never break a page. */
+export async function getCategoriesOrEmpty(): Promise<CategoryNode[]> {
+  try {
+    return await getCategories()
+  } catch (error) {
+    unstable_rethrow(error)
+    return []
+  }
 }
 
 /** Throws `ApiError` `categoryNotFound` for an unknown category. */

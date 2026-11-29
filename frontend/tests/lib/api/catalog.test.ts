@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { getCategories, getFilterOptions, getProduct, getProducts } from '@/lib/api/catalog'
+import { getCategories, getCategoriesOrEmpty, getFilterOptions, getProduct, getProducts } from '@/lib/api/catalog'
 import { createCookieJar } from '../../helpers/cookie-jar'
 import { apiError } from '../../msw/handlers'
 import { server } from '../../msw/server'
@@ -14,6 +14,19 @@ describe('catalog API', () => {
   it('loads the category tree', async () => {
     const tree = await getCategories()
     expect(tree.map((c) => c.name)).toEqual(['Men', 'Women', 'Shoes'])
+  })
+
+  it('falls back to no categories when the tree cannot be loaded', async () => {
+    await expect(getCategoriesOrEmpty()).resolves.toHaveLength(3)
+    server.use(http.get(`${API}/api/categories`, () => HttpResponse.error()))
+    await expect(getCategoriesOrEmpty()).resolves.toEqual([])
+  })
+
+  it("does not swallow Next.js's internal dynamic-rendering error", async () => {
+    const { DynamicServerError } = await import('next/dist/client/components/hooks-server-context')
+    const signal = new DynamicServerError('dynamic')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(signal)
+    await expect(getCategoriesOrEmpty()).rejects.toBe(signal)
   })
 
   it('lists products with the default page of 12', async () => {

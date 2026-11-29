@@ -4,8 +4,7 @@ import type { ReactNode } from 'react'
 import { CategoryMenu } from '@/components/layout/category-menu'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
-import { getCategories } from '@/lib/api/catalog'
-import type { CategoryNode } from '@/lib/api/types'
+import { getCategoriesOrEmpty } from '@/lib/api/catalog'
 import { STORE_NAME } from '@/lib/site'
 import { cn } from '@/lib/utils'
 import './globals.css'
@@ -17,17 +16,9 @@ export const metadata: Metadata = {
   description: 'Clothes and shoes, delivered across Egypt. Prices in EGP, cash on delivery.',
 }
 
-/** The category tree, or none when the API is down: the page must still render (contracts/routes.md). */
-async function loadCategories(): Promise<CategoryNode[]> {
-  try {
-    return await getCategories()
-  } catch {
-    return []
-  }
-}
-
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const categories = await loadCategories()
+  // Empty when the API is down, so the page still renders (contracts/routes.md "Layout").
+  const categories = await getCategoriesOrEmpty()
 
   return (
     <html lang="en" dir="ltr" className={cn('font-sans', geist.variable)}>
