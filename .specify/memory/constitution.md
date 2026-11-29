@@ -86,6 +86,12 @@ Removed sections:
   - Reason: approved by the developer during the 005-frontend-store plan (research R13); the latest
     frontend test tools (vitest 5, msw 3, jsdom 31, eslint 10) require Node.js 22.12 or later.
 
+1.8.2 → 1.8.3 (PATCH):
+  - Core Principles → III. Security: cookies are Secure whenever served over HTTPS (production);
+    local development over plain HTTP is exempt.
+  - Reason: 005-frontend-store analysis finding D1; local development runs over plain HTTP, and
+    Deployment already requires HTTPS before release.
+
 Follow-up TODOs:
   - None.
 
@@ -150,7 +156,8 @@ proof of concept easy to review.
   and MUST NEVER set cookies. Role-based authorization MUST be applied on every admin endpoint.
 - The Next.js app acts as a backend-for-frontend (BFF): it MUST store the JWT in an httpOnly,
   Secure cookie on its own domain and forward it to the API from the server. The browser MUST
-  NEVER call the API directly, except to load public product images.
+  NEVER call the API directly, except to load public product images. Cookies are Secure whenever
+  served over HTTPS (production); local development over plain HTTP is exempt.
 - Secrets (admin and demo passwords, JWT key, connection string) come from User Secrets in
   development and environment variables in production. They MUST NEVER be committed.
 
@@ -332,4 +339,4 @@ this section applies.
   Security and Data Access principles checked explicitly (see Quality Gates). Plans produced by
   `/speckit-plan` must pass a Constitution Check against this document.
 
-**Version**: 1.8.2 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
+**Version**: 1.8.3 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
