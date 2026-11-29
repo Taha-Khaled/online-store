@@ -87,5 +87,30 @@ public class ProductVariantTests
         Should.Throw<DomainException>(() => CreateVariant(stock));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(15)]
+    [InlineData(10_000)]
+    public void SetStock_WithinRange_SetsTheValue(int stock)
+    {
+        var variant = CreateVariant(10);
+
+        variant.SetStock(stock);
+
+        variant.Stock.ShouldBe(stock);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(10_001)]
+    public void SetStock_OutOfRange_ThrowsAndKeepsStock(int stock)
+    {
+        var variant = CreateVariant(10);
+
+        Should.Throw<DomainException>(() => variant.SetStock(stock));
+
+        variant.Stock.ShouldBe(10);
+    }
+
     private static ProductVariant CreateVariant(int stock) => new(1, 1, 1, "MTS-001-BLK-M", stock);
 }

@@ -52,6 +52,9 @@ public static class AdminRecords
     public static Task<HttpResponseMessage> AddVariantAsync(this HttpClient client, int productId, int colorId, int sizeId, int stock) =>
         client.PostAsJsonAsync($"/api/admin/products/{productId}/variants", new { colorId, sizeId, stock });
 
+    public static Task<HttpResponseMessage> PutStockAsync(this HttpClient client, int variantId, int stock, string version) =>
+        client.PutAsJsonAsync($"/api/admin/variants/{variantId}", new { stock, version });
+
     public static object ProductBody(string name, int categoryId, string? slug = null, decimal price = 500m) => new
     {
         name,
