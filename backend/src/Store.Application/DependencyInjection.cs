@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<AdminVariantService>();
         services.AddScoped<AdminImageService>();
         services.AddScoped<AdminOrderService>();
+        services.AddScoped<AdminCategoryService>();
 
         return services;
     }
