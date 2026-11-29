@@ -65,7 +65,7 @@ public class VariantCreateRaceTests : IAsyncLifetime
             .Options);
 
     private static AdminVariantService CreateService(AppDbContext context) =>
-        new(context, new CreateVariantRequestValidator(), NullLogger<AdminVariantService>.Instance);
+        new(context, new CreateVariantRequestValidator(), new UpdateVariantStockRequestValidator(), NullLogger<AdminVariantService>.Instance);
 
     private static bool AddsVariant(DbContextEventData eventData) =>
         eventData.Context is { } context

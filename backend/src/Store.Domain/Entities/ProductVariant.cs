@@ -43,6 +43,13 @@ public class ProductVariant
         Stock += quantity;
     }
 
+    /// <summary>Sets the counted stock (admin stock update, spec FR-015); same range as on create.</summary>
+    public void SetStock(int stock)
+    {
+        EnsureStockInRange(stock);
+        Stock = stock;
+    }
+
     /// <summary>Stock is never negative (constitution IV) and never above <see cref="StoreLimits.MaxStock"/>.</summary>
     private static void EnsureStockInRange(int stock)
     {

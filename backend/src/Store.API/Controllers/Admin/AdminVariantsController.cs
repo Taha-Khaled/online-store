@@ -20,4 +20,8 @@ public sealed class AdminVariantsController(AdminVariantService variants) : Cont
         var variant = await variants.CreateAsync(productId, request, cancellationToken);
         return Created($"/api/admin/products/{productId}", variant);
     }
+
+    [HttpPut("variants/{id:int}")]
+    public Task<AdminVariantResponse> SetStock(int id, [FromBody] UpdateVariantStockRequest request, CancellationToken cancellationToken) =>
+        variants.SetStockAsync(id, request, cancellationToken);
 }

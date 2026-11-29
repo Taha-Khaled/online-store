@@ -12,12 +12,15 @@ using ValidationException = Store.Application.Common.Errors.ValidationException;
 namespace Store.Application.Products.Services;
 
 /// <summary>
-/// Admin variant create (spec FR-013, FR-014; research R7). One variant per product, color and
+/// Admin variants (spec FR-013–FR-016; research R6, R7). Create: one variant per product, color and
 /// size; the unique index is the safety net for a concurrent duplicate (research R3 re-check).
+/// Stock update: only with the version token the admin loaded, so a sale made in between is never
+/// overwritten.
 /// </summary>
 public sealed class AdminVariantService(
     IAppDbContext db,
     IValidator<CreateVariantRequest> createValidator,
+    IValidator<UpdateVariantStockRequest> stockValidator,
     ILogger<AdminVariantService> logger)
 {
     public async Task<AdminVariantResponse> CreateAsync(
@@ -55,12 +58,75 @@ public sealed class AdminVariantService(
             variant.Id,
             productId,
             variant.Stock);
-        return await db.ProductVariants
+        return await GetVariantAsync(variant.Id, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets the stock to an absolute value (research R6). The save is sent with the client's token as
+    /// the rowversion to match, so a checkout or cancel committed after the admin loaded the variant
+    /// makes it fail with 409 <c>stockChanged</c> and the current stock and token. No retry: the
+    /// admin decides again with the current number.
+    /// </summary>
+    public async Task<AdminVariantResponse> SetStockAsync(
+        int variantId,
+        UpdateVariantStockRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        await stockValidator.ValidateOrThrowAsync(request, cancellationToken);
+        var clientVersion = request.Version!;
+        var variant = await db.ProductVariants.SingleOrDefaultAsync(candidate => candidate.Id == variantId, cancellationToken)
+            ?? throw VariantNotFound();
+
+        if (!variant.RowVersion.AsSpan().SequenceEqual(clientVersion))
+        {
+            throw StockChanged(variant.Id, variant.Stock, variant.RowVersion);
+        }
+
+        var oldStock = variant.Stock;
+        db.Entry(variant).Property(candidate => candidate.RowVersion).OriginalValue = clientVersion;
+        variant.SetStock(request.Stock!.Value);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw await CurrentStockConflictAsync(variantId, cancellationToken);
+        }
+
+        logger.LogInformation("Stock of variant {VariantId} set from {OldStock} to {NewStock}", variantId, oldStock, variant.Stock);
+        return await GetVariantAsync(variantId, cancellationToken);
+    }
+
+    /// <summary>After a conflicting save: the variant as it is now, or 404 if it was deleted meanwhile.</summary>
+    private async Task<AppException> CurrentStockConflictAsync(int variantId, CancellationToken cancellationToken)
+    {
+        db.ChangeTracker.Clear();
+        var current = await db.ProductVariants
             .AsNoTracking()
-            .Where(candidate => candidate.Id == variant.Id)
+            .Where(candidate => candidate.Id == variantId)
+            .Select(candidate => new { candidate.Stock, candidate.RowVersion })
+            .SingleOrDefaultAsync(cancellationToken);
+        return current is null ? VariantNotFound() : StockChanged(variantId, current.Stock, current.RowVersion);
+    }
+
+    private Task<AdminVariantResponse> GetVariantAsync(int variantId, CancellationToken cancellationToken) =>
+        db.ProductVariants
+            .AsNoTracking()
+            .Where(candidate => candidate.Id == variantId)
             .Select(AdminProductMapping.ToVariant)
             .SingleAsync(cancellationToken);
+
+    private ConflictException StockChanged(int variantId, int stock, byte[] version)
+    {
+        logger.LogInformation("Stock update of variant {VariantId} refused: the stock changed since it was loaded", variantId);
+        return new ConflictException(
+            ErrorCodes.StockChanged,
+            "The stock changed since you loaded it.",
+            new { variantId, stock, version });
     }
+
+    private static NotFoundException VariantNotFound() => new(ErrorCodes.VariantNotFound, "Variant not found.");
 
     private async Task SaveWithDuplicateCheckAsync(int productId, CreateVariantRequest request, CancellationToken cancellationToken)
     {
