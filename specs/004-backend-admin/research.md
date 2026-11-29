@@ -125,7 +125,8 @@ types 15 and saves. A plain `UPDATE ... SET Stock = 15` would silently hide the 
 
 ## R8. Variant delete vs. checkout
 
-- **Decision**:
+- **Decision**: steps 1–6 run inside `ConcurrencyRetry.RunAsync` (003, 3 attempts, clean tracker,
+  own transaction per attempt), so every attempt re-reads and re-checks:
   1. Load the variant tracked with its product. Missing → 404 `variantNotFound`.
   2. `OrderItems.Any(i => i.ProductVariantId == id)` → 409 `variantInUse`.
   3. Remove the variant. Cart lines go with it through the existing cascade foreign key
@@ -134,11 +135,18 @@ types 15 and saves. A plain `UPDATE ... SET Stock = 15` would silently hide the 
   5. One `SaveChangesAsync` (one transaction for the delete and the deactivation).
   6. `DbUpdateException` (a checkout inserted an order item between 2 and 5; the restrict foreign
      key refuses the delete) → re-check step 2 → 409 `variantInUse`; otherwise rethrow.
+  7. `DbUpdateConcurrencyException` (the variant row changed after step 1: a sale, a cancel or an
+     admin stock save; the delete is guarded by the variant's rowversion) → the next attempt
+     re-reads: gone → 404 `variantNotFound`; now ordered → 409 `variantInUse`; otherwise delete
+     again (a stock change does not block a delete). All 3 attempts conflicting → 409
+     `stockChanged` with the current `{ variantId, stock, version }`. Never a 500 (spec SC-003).
 - **The other order**: if the delete commits first, the racing checkout's variant UPDATE affects
   0 rows → `DbUpdateConcurrencyException` → 003 retry → cart line already gone → `cartEmpty` /
   `cartChanged`. Never a 500.
 - **Test**: a `SaveChangesInterceptor` (`SavingChangesAsync`) on the admin's context inserts an
-  order item for the variant through a second context just before the delete is sent.
+  order item for the variant through a second context just before the delete is sent; further
+  interceptor cases change the stock once (delete succeeds on the next attempt), delete the
+  variant (404) and change the stock before every attempt (409 `stockChanged`).
 
 ## R9. Images
 

@@ -100,11 +100,38 @@ public sealed class AdminVariantService(
 
     /// <summary>
     /// Deletes a variant that no order uses (research R8). Cart lines go with it through the cascade
-    /// foreign key; an active product left without variants is deactivated in the same save. If a
-    /// checkout adds an order line meanwhile, the restrict foreign key refuses the delete and the
-    /// re-check reports 409 <c>variantInUse</c>.
+    /// foreign key; an active product left without variants is deactivated in the same save. Runs in
+    /// <see cref="ConcurrencyRetry"/>: when the variant changed after it was read (a sale, a cancel or
+    /// a stock save), the next attempt re-reads it and checks again — gone → 404, now ordered → 409
+    /// <c>variantInUse</c>, otherwise it is deleted (a stock change does not block a delete). Three
+    /// conflicting attempts → 409 <c>stockChanged</c> with the current stock. Never a 500.
     /// </summary>
     public async Task DeleteAsync(int variantId, CancellationToken cancellationToken = default)
+    {
+        (int ProductId, bool Deactivated) deleted;
+        try
+        {
+            deleted = await ConcurrencyRetry.RunAsync(
+                db,
+                token => DeleteOnceAsync(variantId, token),
+                () => DeleteConflictsExhausted(variantId),
+                cancellationToken);
+        }
+        catch (ConflictException exhausted) when (exhausted.Code == ErrorCodes.StockChanged)
+        {
+            // Raised only by DeleteConflictsExhausted; add the current stock and version as details.
+            throw await CurrentStockConflictAsync(variantId, cancellationToken);
+        }
+
+        logger.LogInformation(
+            "Variant {VariantId} of product {ProductId} deleted; product deactivated: {Deactivated}",
+            variantId,
+            deleted.ProductId,
+            deleted.Deactivated);
+    }
+
+    /// <summary>One attempt; runs inside the transaction opened by <see cref="ConcurrencyRetry"/>.</summary>
+    private async Task<(int ProductId, bool Deactivated)> DeleteOnceAsync(int variantId, CancellationToken cancellationToken)
     {
         var variant = await db.ProductVariants
             .Include(candidate => candidate.Product)
@@ -125,13 +152,22 @@ public sealed class AdminVariantService(
         }
 
         await SaveWithInUseCheckAsync(variantId, cancellationToken);
-        logger.LogInformation(
-            "Variant {VariantId} of product {ProductId} deleted; product deactivated: {Deactivated}",
-            variantId,
-            product.Id,
-            deactivate);
+        return (product.Id, deactivate);
     }
 
+    private ConflictException DeleteConflictsExhausted(int variantId)
+    {
+        logger.LogWarning(
+            "Delete of variant {VariantId} gave up after {Attempts} conflicting attempts",
+            variantId,
+            ConcurrencyRetry.MaxAttempts);
+        return new ConflictException(ErrorCodes.StockChanged, "The stock changed since you loaded it.");
+    }
+
+    /// <summary>
+    /// A concurrency conflict is not in use: it is rethrown so <see cref="ConcurrencyRetry"/> runs the
+    /// next attempt. A foreign key failure from a new order line becomes 409 <c>variantInUse</c>.
+    /// </summary>
     private async Task SaveWithInUseCheckAsync(int variantId, CancellationToken cancellationToken)
     {
         try
@@ -184,7 +220,7 @@ public sealed class AdminVariantService(
 
     private ConflictException StockChanged(int variantId, int stock, byte[] version)
     {
-        logger.LogInformation("Stock update of variant {VariantId} refused: the stock changed since it was loaded", variantId);
+        logger.LogInformation("Change of variant {VariantId} refused: the stock changed since it was loaded", variantId);
         return new ConflictException(
             ErrorCodes.StockChanged,
             "The stock changed since you loaded it.",

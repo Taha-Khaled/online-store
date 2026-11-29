@@ -117,7 +117,9 @@ Errors: 404 `variantNotFound`; 400 (stock range, missing/invalid version); 409 `
 ### `DELETE /api/admin/variants/{id}` → 204
 
 Removes the variant from every cart; deactivates the product if it was its last variant and it
-was active. Errors: 404 `variantNotFound`; 409 `variantInUse`.
+was active. A stock change made meanwhile does not block the delete (it is retried). Errors: 404
+`variantNotFound`; 409 `variantInUse`; 409 `stockChanged` (the variant kept changing during 3
+attempts; same details as above).
 
 ## Images
 
