@@ -30,7 +30,7 @@ public sealed record AdminOrderCustomerResponse(int Id, string FullName, string 
 
 /// <summary>An order line as stored at checkout (snapshot fields).</summary>
 public sealed record AdminOrderItemResponse(
-    int VariantId,
+    int ProductVariantId,
     string ProductName,
     string ColorName,
     string SizeName,

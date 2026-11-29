@@ -19,7 +19,7 @@ public sealed record AdminOrderPage(List<AdminOrderSummaryBody> Items, int Page,
 public sealed record AdminOrderCustomerBody(int Id, string FullName, string Email, string Phone);
 
 public sealed record AdminOrderLineBody(
-    int VariantId,
+    int ProductVariantId,
     string ProductName,
     string ColorName,
     string SizeName,

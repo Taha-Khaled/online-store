@@ -194,7 +194,7 @@ Query: `status` (status name), `search` (order number or customer email), `from`
                 "phone": "+201000000000" },
   "shippingName": "...", "shippingPhone": "...", "city": "Cairo", "addressLine": "...",
   "notes": null,
-  "items": [ { "variantId": 3, "productName": "Classic Cotton T-Shirt", "colorName": "Black",
+  "items": [ { "productVariantId": 3, "productName": "Classic Cotton T-Shirt", "colorName": "Black",
                "sizeName": "L", "unitPrice": 350.00, "quantity": 2, "lineTotal": 700.00 } ],
   "subtotal": 700.00, "shippingFee": 50.00, "total": 750.00,
   "allowedNextStatuses": [ "Confirmed", "Cancelled" ] }

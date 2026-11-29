@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Shouldly;
 using Store.API.Tests.Fixtures;
 
@@ -182,6 +183,19 @@ public class AdminOrderTests(StoreApiFactory factory) : IClassFixture<StoreApiFa
         order.ShippingFee.ShouldBe(50m);
         order.Total.ShouldBe(750m);
         order.AllowedNextStatuses.ShouldBe(["Confirmed", "Cancelled"]);
+    }
+
+    [Fact]
+    public async Task Details_OrderLine_UsesTheSameFieldNameAsTheCustomerApi()
+    {
+        using var admin = await factory.LoginAdminAsync();
+        var id = await factory.OrderIdAsync("ORD-0008");
+
+        using var json = JsonDocument.Parse(await admin.GetStringAsync($"/api/admin/orders/{id}"));
+
+        var line = json.RootElement.GetProperty("items")[0];
+        line.TryGetProperty("productVariantId", out _).ShouldBeTrue();
+        line.TryGetProperty("variantId", out _).ShouldBeFalse();
     }
 
     [Theory]
