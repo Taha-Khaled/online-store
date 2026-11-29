@@ -1,5 +1,6 @@
 import 'server-only'
 import { cookies } from 'next/headers'
+import { unstable_rethrow } from 'next/navigation'
 import { SESSION_COOKIES } from '@/lib/auth/cookie-names'
 import { getConfig } from '@/lib/config'
 import { networkError, toApiError, unexpectedResponse } from './errors'
@@ -57,7 +58,9 @@ export async function apiFetch<T>(path: string, request: ApiRequest = {}): Promi
   let response: Response
   try {
     response = await fetch(url, init)
-  } catch {
+  } catch (error) {
+    // Next.js signals dynamic rendering (and notFound/redirect) by throwing; let those through.
+    unstable_rethrow(error)
     throw networkError()
   }
 

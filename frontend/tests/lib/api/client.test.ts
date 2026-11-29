@@ -123,6 +123,13 @@ describe('apiFetch', () => {
     await expect(caught(apiFetch('/api/echo'))).resolves.toMatchObject({ status: 200, code: 'unexpected' })
   })
 
+  it("lets Next.js's internal dynamic-rendering error through instead of reporting a network error", async () => {
+    const { DynamicServerError } = await import('next/dist/client/components/hooks-server-context')
+    const signal = new DynamicServerError('Route / couldn’t be rendered statically')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(signal)
+    await expect(apiFetch('/api/echo')).rejects.toBe(signal)
+  })
+
   it('maps a network failure to networkError', async () => {
     server.use(http.get(`${API}/api/echo`, () => HttpResponse.error()))
     await expect(caught(apiFetch('/api/echo'))).resolves.toMatchObject({ status: 0, code: 'networkError' })
