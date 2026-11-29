@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Shouldly;
+using Store.Application.Common;
+using Store.Application.Common.Errors;
 using Store.Application.Products.Requests;
 using Store.Application.Products.Services;
 using Store.Application.Products.Validators;
@@ -15,7 +17,8 @@ namespace Store.Infrastructure.Tests.Catalog;
 
 /// <summary>
 /// Spec FR-025: when the image record cannot be saved after its file was written, the file is
-/// removed again, so no orphan file is left in the uploads folder.
+/// removed again, so no orphan file is left in the uploads folder. A main image of the group
+/// deleted meanwhile is retried (the file is written once); 3 conflicts → 409 <c>imageConflict</c>.
 /// </summary>
 public sealed class ImageUploadCleanupTests : IAsyncLifetime
 {
@@ -67,6 +70,93 @@ public sealed class ImageUploadCleanupTests : IAsyncLifetime
         Directory.GetFiles(_uploads).ShouldBeEmpty();
         await using var check = _db.CreateContext();
         (await check.ProductImages.CountAsync(image => image.Url.StartsWith("/images/uploads/"))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task MainDeletedBetweenReadAndSave_NextAttemptSaves_TheNewImageIsMain_AndTheFileStays()
+    {
+        var interceptor = new ReplaceMainBeforeSave(_db, _productId, _blackId, times: 1, addReplacement: false);
+        await using var context = CreateContext(interceptor);
+
+        var image = await CreateService(context).UploadAsync(_productId, PngRequest(isMain: true));
+
+        interceptor.Fired.ShouldBe(1);
+        image.IsMain.ShouldBeTrue();
+        Directory.GetFiles(_uploads).ShouldHaveSingleItem();
+        await using var check = _db.CreateContext();
+        var group = await check.ProductImages.Where(candidate => candidate.ProductId == _productId && candidate.ColorId == _blackId).ToListAsync();
+        group.ShouldHaveSingleItem().Id.ShouldBe(image.Id);
+    }
+
+    [Fact]
+    public async Task MainReplacedBeforeEverySave_Returns409ImageConflict_AndRemovesTheFile()
+    {
+        var interceptor = new ReplaceMainBeforeSave(_db, _productId, _blackId, times: ConcurrencyRetry.MaxAttempts, addReplacement: true);
+        await using var context = CreateContext(interceptor);
+
+        var error = await Should.ThrowAsync<ConflictException>(() => CreateService(context).UploadAsync(_productId, PngRequest(isMain: true)));
+
+        error.Code.ShouldBe(ErrorCodes.ImageConflict);
+        interceptor.Fired.ShouldBe(ConcurrencyRetry.MaxAttempts);
+        Directory.GetFiles(_uploads).ShouldBeEmpty();
+        await using var check = _db.CreateContext();
+        (await check.ProductImages.CountAsync(image => image.Url.StartsWith("/images/uploads/"))).ShouldBe(0);
+    }
+
+    private UploadImageRequest PngRequest(bool isMain)
+    {
+        var bytes = new byte[1024];
+        PngSignature.CopyTo(bytes, 0);
+        return new UploadImageRequest(new MemoryStream(bytes), bytes.Length, _blackId, isMain);
+    }
+
+    private AppDbContext CreateContext(IInterceptor interceptor) =>
+        new(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(_db.ConnectionString)
+            .AddInterceptors(interceptor)
+            .Options);
+
+    private AdminImageService CreateService(AppDbContext context) =>
+        new(
+            context,
+            new LocalFileStorage(Options.Create(new UploadsOptions { Path = _uploads })),
+            new UpdateImageRequestValidator(),
+            NullLogger<AdminImageService>.Instance);
+
+    /// <summary>
+    /// Before each of the first <c>times</c> saves that add an image, another connection deletes the
+    /// group's main image (the one the attempt read and is clearing); with <c>addReplacement</c> it
+    /// adds a new main, so the next attempt meets the same race again.
+    /// </summary>
+    private sealed class ReplaceMainBeforeSave(TestDatabase db, int productId, int colorId, int times, bool addReplacement)
+        : SaveChangesInterceptor
+    {
+        public int Fired { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var addsImage = eventData.Context?.ChangeTracker.Entries<ProductImage>().Any(entry => entry.State == EntityState.Added) == true;
+            if (Fired >= times || !addsImage)
+            {
+                return result;
+            }
+
+            Fired++;
+            await using var other = db.CreateContext();
+            await other.ProductImages
+                .Where(image => image.ProductId == productId && image.ColorId == colorId && image.IsMain)
+                .ExecuteDeleteAsync(cancellationToken);
+            if (addReplacement)
+            {
+                other.ProductImages.Add(new ProductImage(productId, colorId, $"/images/products/replacement-{Fired}.jpg", 1, true));
+                await other.SaveChangesAsync(cancellationToken);
+            }
+
+            return result;
+        }
     }
 
     /// <summary>Fails the save that adds the image record.</summary>
