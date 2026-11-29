@@ -4,7 +4,7 @@ export interface StoredCookie {
   options: Record<string, unknown>
 }
 
-type CookieInput = string | ({ name: string; value: string } & Record<string, unknown>)
+type CookieInput = string | { name: string; value: string }
 
 /** In-memory stand-in for the `next/headers` cookie store, NextRequest.cookies and NextResponse.cookies. */
 export function createCookieJar(initial: Record<string, string> = {}) {
@@ -30,7 +30,7 @@ export function createCookieJar(initial: Record<string, string> = {}) {
         return
       }
       const { name, value: cookieValue, ...rest } = nameOrCookie
-      store.set(name, { name, value: cookieValue, options: rest })
+      store.set(name, { name, value: cookieValue, options: rest as Record<string, unknown> })
     },
     delete(name: string) {
       store.delete(name)
