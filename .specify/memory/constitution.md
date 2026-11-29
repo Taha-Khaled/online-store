@@ -71,6 +71,12 @@ Removed sections:
   - Reason: 005-frontend-store is the first frontend feature and needs approved test tools and a
     frontend coverage rule before its spec is written.
 
+1.8.0 → 1.8.1 (PATCH):
+  - Project Workflow → Work items: one GitHub issue may track several features; each of those
+    features' PRs uses `Refs #<issue>` and only the last one uses `Closes #<issue>`.
+  - Reason: issue #11 covers 005-frontend-store, 006 and 007; closing it with the first PR would
+    leave the remaining work untracked.
+
 Follow-up TODOs:
   - None.
 
@@ -259,7 +265,8 @@ These rules adapt the developer's global agent rules to this project. Where they
 this section applies.
 
 - **Work items**: each feature is tracked by one GitHub issue, and the feature's PR description
-  includes `Closes #<issue>`. The work item number is the Spec Kit task ID
+  includes `Closes #<issue>`. One issue may track several features: each of those features' PRs
+  includes `Refs #<issue>`, and only the last one includes `Closes #<issue>`. The work item number is the Spec Kit task ID
   from the feature's `tasks.md`, written with `F` and its feature number: `#F<feature>-<task>`
   (e.g. `feat #F004-T005 add variant endpoints`). Commits that belong to a feature but to no
   task in its list use `#F<feature>` (e.g. `docs #F004 ...`). The `F` stops GitHub from reading
@@ -311,4 +318,4 @@ this section applies.
   Security and Data Access principles checked explicitly (see Quality Gates). Plans produced by
   `/speckit-plan` must pass a Constitution Check against this document.
 
-**Version**: 1.8.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
+**Version**: 1.8.1 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
