@@ -88,7 +88,7 @@ public sealed class AdminCategoryService(
 
     /// <summary>The parent must exist and be top level (one level of nesting), else 400 on <c>parentId</c>.</summary>
     private async Task<Category> GetTopLevelParentAsync(int parentId, CancellationToken cancellationToken) =>
-        await db.Categories.SingleOrDefaultAsync(category => category.Id == parentId && category.ParentCategoryId == null, cancellationToken)
+        await db.Categories.AsNoTracking().SingleOrDefaultAsync(category => category.Id == parentId && category.ParentCategoryId == null, cancellationToken)
         ?? throw ValidationException.ForField("parentId", "Choose an existing top-level category as the parent.");
 
     private async Task SaveWithSlugCheckAsync(string slug, CancellationToken cancellationToken)
