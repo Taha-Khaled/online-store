@@ -16,6 +16,7 @@ requires `Authorization: Bearer <accessToken>` of an **Admin**: no/invalid token
 | `variantInUse` | 409 | — |
 | `invalidImage` | 400 | — |
 | `imageNotFound` | 404 | — |
+| `imageConflict` | 409 | — |
 | `categoryInUse` | 409 | — |
 | `invalidStatusTransition` | 409 | `{ "status", "allowedNextStatuses": [] }` |
 
@@ -139,12 +140,14 @@ The file is served at `GET /images/uploads/<file>` (public, no token).
 ```
 
 At least one field. `isMain: false` on the group's main image → 400 (`isMain`); display order
-1–1,000. 404 `imageNotFound`.
+1–1,000. 404 `imageNotFound`; 409 `imageConflict` (images of the group kept changing during 3
+attempts).
 
 ### `DELETE /api/admin/images/{id}` → 204
 
 Deletes the uploaded file (never a seed file), promotes the next main image, deactivates the
-product if it was its last image and it was active. 404 `imageNotFound`.
+product if it was its last image and it was active. 404 `imageNotFound`; 409 `imageConflict`
+(as above).
 
 ## Categories
 

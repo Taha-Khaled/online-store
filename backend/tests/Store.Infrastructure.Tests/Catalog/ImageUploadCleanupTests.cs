@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Shouldly;
 using Store.Application.Products.Requests;
 using Store.Application.Products.Services;
+using Store.Application.Products.Validators;
 using Store.Domain.Entities;
 using Store.Infrastructure.Persistence;
 using Store.Infrastructure.Storage;
@@ -54,6 +55,7 @@ public sealed class ImageUploadCleanupTests : IAsyncLifetime
         var service = new AdminImageService(
             context,
             new LocalFileStorage(Options.Create(new UploadsOptions { Path = _uploads })),
+            new UpdateImageRequestValidator(),
             NullLogger<AdminImageService>.Instance);
         var bytes = new byte[1024];
         PngSignature.CopyTo(bytes, 0);

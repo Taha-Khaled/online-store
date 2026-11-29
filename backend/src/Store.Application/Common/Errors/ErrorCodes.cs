@@ -38,6 +38,7 @@ public static class ErrorCodes
     public const string VariantInUse = "variantInUse";
     public const string InvalidImage = "invalidImage";
     public const string ImageNotFound = "imageNotFound";
+    public const string ImageConflict = "imageConflict";
     public const string CategoryInUse = "categoryInUse";
     public const string InvalidStatusTransition = "invalidStatusTransition";
 }

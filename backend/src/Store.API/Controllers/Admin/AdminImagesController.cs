@@ -28,4 +28,16 @@ public sealed class AdminImagesController(AdminImageService images) : Controller
         var image = await images.UploadAsync(productId, request, cancellationToken);
         return Created($"/api/admin/products/{productId}", image);
     }
+
+    [HttpPatch("images/{id:int}")]
+    public Task<AdminImageResponse> Update(int id, [FromBody] UpdateImageRequest request, CancellationToken cancellationToken) =>
+        images.UpdateAsync(id, request, cancellationToken);
+
+    [HttpDelete("images/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await images.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
 }

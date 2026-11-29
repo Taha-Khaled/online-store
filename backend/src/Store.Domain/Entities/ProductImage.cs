@@ -25,4 +25,15 @@ public class ProductImage
     public void MarkMain() => IsMain = true;
 
     public void ClearMain() => IsMain = false;
+
+    /// <summary>Position within its group, 1 to <see cref="StoreLimits.MaxImageDisplayOrder"/>.</summary>
+    public void SetDisplayOrder(int displayOrder)
+    {
+        if (displayOrder is < 1 or > StoreLimits.MaxImageDisplayOrder)
+        {
+            throw new DomainException($"Display order must be between 1 and {StoreLimits.MaxImageDisplayOrder}.");
+        }
+
+        DisplayOrder = displayOrder;
+    }
 }
