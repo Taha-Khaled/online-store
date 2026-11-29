@@ -126,7 +126,12 @@ public sealed class AdminImageService(
         }
     }
 
-    /// <summary>Saves the image record; if that fails, the already written file is deleted (spec FR-025).</summary>
+    /// <summary>
+    /// Saves the image record; the file is already written and is not written again. The save runs in
+    /// <see cref="ConcurrencyRetry"/>: a main image of the group deleted meanwhile makes the next
+    /// attempt re-read the group. If the save fails for good (including 3 conflicts → 409
+    /// <c>imageConflict</c>), the written file is deleted (spec FR-025).
+    /// </summary>
     private async Task<int> SaveRecordOrRemoveFileAsync(
         int productId,
         UploadImageRequest request,
@@ -135,7 +140,11 @@ public sealed class AdminImageService(
     {
         try
         {
-            return await AddImageAsync(productId, request, fileName, cancellationToken);
+            return await ConcurrencyRetry.RunAsync(
+                db,
+                token => AddImageAsync(productId, request, fileName, token),
+                () => UploadConflict(productId),
+                cancellationToken);
         }
         catch
         {
@@ -258,8 +267,20 @@ public sealed class AdminImageService(
             "Change of image {ImageId} gave up after {Attempts} conflicting attempts",
             imageId,
             ConcurrencyRetry.MaxAttempts);
-        return new ConflictException(ErrorCodes.ImageConflict, "The images changed meanwhile. Please reload and try again.");
+        return ImageConflictError();
     }
+
+    private ConflictException UploadConflict(int productId)
+    {
+        logger.LogWarning(
+            "Image upload for product {ProductId} gave up after {Attempts} conflicting attempts",
+            productId,
+            ConcurrencyRetry.MaxAttempts);
+        return ImageConflictError();
+    }
+
+    private static ConflictException ImageConflictError() =>
+        new(ErrorCodes.ImageConflict, "The images changed meanwhile. Please reload and try again.");
 
     private static NotFoundException ImageNotFound() => new(ErrorCodes.ImageNotFound, "Image not found.");
 

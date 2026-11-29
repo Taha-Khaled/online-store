@@ -129,7 +129,8 @@ attempts; same details as above).
 Fields: `file` (required, JPEG/PNG/WebP by content, 1 byte – 5 MiB), `colorId` (optional),
 `isMain` (optional, default false). Returns one element of `images` above;
 `Location: /api/admin/products/{id}`. Errors: 404 `productNotFound`; 400 `invalidImage`;
-400 `colorId` not used by the product's variants.
+400 `colorId` not used by the product's variants; 409 `imageConflict` (the group's images kept
+changing during 3 attempts; the uploaded file is removed).
 
 The file is served at `GET /images/uploads/<file>` (public, no token).
 
