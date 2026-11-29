@@ -40,7 +40,8 @@ the existing 002/003 code. No open questions remain.
 
 ## R3. Slugs
 
-- **Decision**: `Application/Common/Slugs/Slugs.cs`:
+- **Decision**: `Application/Common/Slugs/SlugRules.cs` (`SlugRules`, so the class name does not
+  clash with its `Slugs` namespace):
   - `FromName(name)`: Unicode-normalize (FormD) and drop accents, lowercase invariant, replace
     every run of characters outside `a–z0–9` with one `-`, trim `-`. May return an empty string
     (the caller reports 400).
@@ -75,7 +76,7 @@ the existing 002/003 code. No open questions remain.
 ## R5. Product create / update / status
 
 - **Decision**:
-  - Validator: name 2–200 (trimmed), slug optional (`Slugs.IsValid`, not reserved), description
+  - Validator: name 2–200 (trimmed), slug optional (`SlugRules.IsValid`, not reserved), description
     ≤ 2000 (null → empty), price > 0, ≤ 1,000,000, at most 2 decimals, `categoryId` > 0.
   - Service: category must exist and have a parent → otherwise 400 field error `categoryId`
     (body ids → 400, spec assumption). Slug = given or `FromName(name)`; empty → 400 `name`.
@@ -297,6 +298,6 @@ outcome code. Never customer names, emails, phones, addresses, notes, or uploade
   contains the customer's name, email, phone, address or notes.
 - **Domain tests**: `ProductTests`, `CategoryTests`, `ProductImageTests`, extended
   `ProductVariantTests` and `OrderTests` (every allowed and refused transition).
-- **Unit tests**: `Slugs`, `ImageSignatures`, `UtcDates`, `ShopOptionsValidator` (threshold).
+- **Unit tests**: `SlugRules`, `ImageSignatures`, `UtcDates`, `ShopOptionsValidator` (threshold).
 - **Guard test**: every controller in `Store.API.Controllers.Admin` has the `AdminOnly` policy.
 - **Coverage**: ≥ 80% line and branch on changed code with `backend/coverage.runsettings`.

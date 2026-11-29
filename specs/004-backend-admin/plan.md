@@ -101,7 +101,7 @@ backend/
 │   │   ├── Common/
 │   │   │   ├── ShopOptions.cs               ✎ LowStockThreshold + validation
 │   │   │   ├── UtcDates.cs                  ✚
-│   │   │   ├── Slugs/Slugs.cs               ✚
+│   │   │   ├── Slugs/SlugRules.cs           ✚
 │   │   │   ├── Storage/IFileStorage.cs      ✚
 │   │   │   └── Errors/ErrorCodes.cs         ✎ 9 codes
 │   │   ├── Lookups/                         ✚ Responses/ (LookupsResponse …), Services/AdminLookupService

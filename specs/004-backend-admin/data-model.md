@@ -82,7 +82,7 @@ Customer cancel stays Pending-only in `CustomerOrderService` (003). Admin cancel
 | Type | Layer | Purpose |
 |---|---|---|
 | `ShopOptions.LowStockThreshold` | Application/Common | default 3, ≥ 1 (validator fails startup otherwise) |
-| `Slugs` | Application/Common/Slugs | `FromName`, `IsValid`, `ReservedProductSlugs` ([R3](research.md#r3-slugs)) |
+| `SlugRules` | Application/Common/Slugs | `FromName`, `IsValid`, `ReservedProductSlugs` ([R3](research.md#r3-slugs)) |
 | `UtcDates` | Application/Common | query date normalization ([R13](research.md#r13-utc-dates-from-the-query-string)) |
 | `IFileStorage` | Application/Common/Storage | `SaveAsync(stream, extension)` → file name; `DeleteAsync(fileName)` |
 | `ImageSignatures`, `ImageLimits`, `ProductImageUrls` | Application/Products/Services | content detection, 5 MiB limit, `/images/uploads/` prefix |
