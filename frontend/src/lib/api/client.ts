@@ -1,0 +1,66 @@
+import 'server-only'
+import { cookies } from 'next/headers'
+import { SESSION_COOKIES } from '@/lib/auth/cookie-names'
+import { getConfig } from '@/lib/config'
+import { networkError, toApiError, unexpectedResponse } from './errors'
+
+type QueryScalar = string | number | boolean
+export type QueryValue = QueryScalar | readonly QueryScalar[] | null | undefined
+
+export interface ApiRequest {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  query?: Record<string, QueryValue>
+  body?: unknown
+  /** Send the session's access token as a Bearer header. */
+  auth?: boolean
+}
+
+function buildUrl(baseUrl: string, path: string, query: ApiRequest['query']): URL {
+  const url = new URL(`${baseUrl}${path}`)
+  for (const [key, value] of Object.entries(query ?? {})) {
+    const values = Array.isArray(value) ? value : [value]
+    for (const item of values) {
+      if (item !== undefined && item !== null && item !== '') url.searchParams.append(key, String(item))
+    }
+  }
+  return url
+}
+
+async function buildHeaders(request: ApiRequest): Promise<Headers> {
+  const headers = new Headers({ Accept: 'application/json' })
+  if (request.body !== undefined) headers.set('Content-Type', 'application/json')
+  if (!request.auth) return headers
+  const accessToken = (await cookies()).get(SESSION_COOKIES.accessToken)?.value
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+  return headers
+}
+
+async function readBody<T>(response: Response): Promise<T> {
+  if (response.status === 204) return undefined as T
+  try {
+    return (await response.json()) as T
+  } catch {
+    throw unexpectedResponse(response.status)
+  }
+}
+
+/** The one server-side way to call the API (research R5). Throws `ApiError` on any failure. */
+export async function apiFetch<T>(path: string, request: ApiRequest = {}): Promise<T> {
+  const url = buildUrl(getConfig().apiBaseUrl, path, request.query)
+  const init: RequestInit = {
+    method: request.method ?? 'GET',
+    headers: await buildHeaders(request),
+    body: request.body === undefined ? undefined : JSON.stringify(request.body),
+    cache: 'no-store',
+  }
+
+  let response: Response
+  try {
+    response = await fetch(url, init)
+  } catch {
+    throw networkError()
+  }
+
+  if (!response.ok) throw await toApiError(response)
+  return readBody<T>(response)
+}
