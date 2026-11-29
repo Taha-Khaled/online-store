@@ -21,7 +21,7 @@ public sealed class DashboardStatsQuery(IAppDbContext db) : IDashboardStatsQuery
             .SqlQuery<string>($"EXEC dbo.sp_GetDashboardStats @FromUtc = {fromUtc}, @ToUtc = {toUtc}, @LowStockThreshold = {lowStockThreshold}")
             .ToListAsync(cancellationToken);
 
-        return JsonSerializer.Deserialize<DashboardStats>(rows.Single(), JsonOptions)
-            ?? throw new InvalidOperationException("sp_GetDashboardStats returned no JSON object.");
+        // The procedure always builds one JSON object (001 contract), never the literal null.
+        return JsonSerializer.Deserialize<DashboardStats>(rows.Single(), JsonOptions)!;
     }
 }
