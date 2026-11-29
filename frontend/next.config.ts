@@ -2,20 +2,21 @@ import type { NextConfig } from 'next'
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
 
-function readImagesBaseUrl(): URL {
-  const raw = process.env.IMAGES_BASE_URL
-  if (!raw) {
-    throw new Error('IMAGES_BASE_URL is not set. Copy .env.example to .env.local.')
+function requireEnv(name: string): string {
+  const value = process.env[name]
+  if (!value) {
+    throw new Error(`${name} is not set. Copy .env.example to .env.local.`)
   }
-  return new URL(raw)
+  return value
 }
 
-const imagesBaseUrl = readImagesBaseUrl()
-const imagesOrigin = imagesBaseUrl.origin
+// Fail at startup when the server-only API address is missing (src/lib/config.ts validates it fully).
+requireEnv('API_BASE_URL')
+const imagesBaseUrl = new URL(requireEnv('IMAGES_BASE_URL'))
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [new URL(`${imagesOrigin}/images/**`)],
+    remotePatterns: [new URL(`${imagesBaseUrl.origin}/images/**`)],
     dangerouslyAllowLocalIP: LOCAL_HOSTS.has(imagesBaseUrl.hostname),
   },
 }
