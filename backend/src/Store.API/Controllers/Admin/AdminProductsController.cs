@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Store.API.Authorization;
+using Store.Application.Common;
 using Store.Application.Products.Requests;
 using Store.Application.Products.Responses;
 using Store.Application.Products.Services;
@@ -13,6 +14,10 @@ namespace Store.API.Controllers.Admin;
 [Authorize(Policy = Policies.AdminOnly)]
 public sealed class AdminProductsController(AdminProductService products) : ControllerBase
 {
+    [HttpGet]
+    public Task<PagedResponse<AdminProductListItemResponse>> List([FromQuery] AdminProductListQuery query, CancellationToken cancellationToken) =>
+        products.ListAsync(query, cancellationToken);
+
     [HttpPost]
     [ProducesResponseType<AdminProductDetailsResponse>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Create([FromBody] SaveProductRequest request, CancellationToken cancellationToken)

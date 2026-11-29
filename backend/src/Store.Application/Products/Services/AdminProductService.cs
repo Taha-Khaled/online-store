@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Store.Application.Common;
 using Store.Application.Common.Errors;
 using Store.Application.Common.Slugs;
@@ -13,16 +14,65 @@ using ValidationException = Store.Application.Common.Errors.ValidationException;
 namespace Store.Application.Products.Services;
 
 /// <summary>
-/// Admin product create, details and status (spec FR-006–FR-009, FR-011; research R4, R5). New
+/// Admin product list, create, details and status (spec FR-004–FR-009, FR-011; research R4, R5). New
 /// products start inactive; activation needs at least one variant and one image.
 /// </summary>
 public sealed class AdminProductService(
     IAppDbContext db,
     IValidator<SaveProductRequest> saveValidator,
     IValidator<SetProductStatusRequest> statusValidator,
+    IValidator<AdminProductListQuery> listValidator,
+    IOptions<ShopOptions> shopOptions,
     TimeProvider timeProvider,
     ILogger<AdminProductService> logger)
 {
+    /// <summary>All products, active or not, with stock figures and the main image (spec FR-004, FR-005).</summary>
+    public async Task<PagedResponse<AdminProductListItemResponse>> ListAsync(
+        AdminProductListQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = query with { Search = query.Search?.Trim() };
+        await listValidator.ValidateOrThrowAsync(normalized, cancellationToken);
+        var sort = normalized.Sort is null
+            ? AdminProductSort.Newest
+            : Enum.Parse<AdminProductSort>(normalized.Sort, ignoreCase: true);
+        var threshold = shopOptions.Value.LowStockThreshold;
+
+        var products = db.Products.AsNoTracking().ApplyAdminFilters(normalized, threshold);
+        var totalCount = await products.CountAsync(cancellationToken);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)normalized.PageSize);
+        var offset = (long)(normalized.Page - 1) * normalized.PageSize;
+        if (offset >= totalCount)
+        {
+            return new PagedResponse<AdminProductListItemResponse>([], normalized.Page, normalized.PageSize, totalCount, totalPages);
+        }
+
+        var items = await products
+            .ApplyAdminSort(sort)
+            .Skip((int)offset)
+            .Take(normalized.PageSize)
+            .Select(product => new AdminProductListItemResponse(
+                product.Id,
+                product.Name,
+                product.Slug,
+                new AdminProductListCategoryResponse(product.Category.Id, product.Category.Name),
+                product.Price,
+                product.IsActive,
+                product.IsFeatured,
+                product.Variants.Count,
+                product.Variants.Sum(variant => variant.Stock),
+                product.Images
+                    .Where(image => image.IsMain)
+                    .OrderBy(image => image.DisplayOrder)
+                    .ThenBy(image => image.Id)
+                    .Select(image => image.Url)
+                    .FirstOrDefault(),
+                product.Variants.Any(variant => variant.Stock >= 1 && variant.Stock <= threshold)))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResponse<AdminProductListItemResponse>(items, normalized.Page, normalized.PageSize, totalCount, totalPages);
+    }
+
     public async Task<AdminProductDetailsResponse> GetAsync(int productId, CancellationToken cancellationToken = default)
     {
         var header = await db.Products
