@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { EmptyResults } from '@/components/catalog/empty-results'
+import { FilterDrawer } from '@/components/catalog/filter-drawer'
 import { Pagination } from '@/components/catalog/pagination'
 import { ProductGrid } from '@/components/catalog/product-grid'
 import { SortSelect } from '@/components/catalog/sort-select'
-import { getProducts } from '@/lib/api/catalog'
+import { getFilterOptions, getProducts } from '@/lib/api/catalog'
 import { isApiError } from '@/lib/api/errors'
-import type { PagedResult, ProductSummary } from '@/lib/api/types'
+import type { FilterOptions, PagedResult, ProductSummary } from '@/lib/api/types'
 import {
   parseProductQuery,
   productsHref,
@@ -24,10 +25,16 @@ interface ProductsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-/** The listing for a query; an unknown category is the 404 page (data-model.md "Product list query"). */
-async function loadProducts(query: ProductListQuery): Promise<PagedResult<ProductSummary>> {
+interface Listing {
+  products: PagedResult<ProductSummary>
+  filters: FilterOptions
+}
+
+/** Products and the filter options of the current category, loaded in parallel; unknown category → 404. */
+async function loadListing(query: ProductListQuery): Promise<Listing> {
   try {
-    return await getProducts(toApiParams(query))
+    const [products, filters] = await Promise.all([getProducts(toApiParams(query)), getFilterOptions(query.category)])
+    return { products, filters }
   } catch (error) {
     if (isApiError(error) && error.code === 'categoryNotFound') notFound()
     throw error
@@ -53,7 +60,7 @@ function EmptyListing({ query, totalCount }: Readonly<{ query: ProductListQuery;
 
 export default async function ProductsPage({ searchParams }: Readonly<ProductsPageProps>) {
   const query = parseProductQuery(await searchParams)
-  const listing = await loadProducts(query)
+  const { products, filters } = await loadListing(query)
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,20 +68,25 @@ export default async function ProductsPage({ searchParams }: Readonly<ProductsPa
         <div>
           <h1 className="text-2xl font-semibold">{query.search ? `Results for “${query.search}”` : 'Products'}</h1>
           <p className="text-sm text-muted-foreground" role="status">
-            {resultCount(listing.totalCount)}
+            {resultCount(products.totalCount)}
           </p>
         </div>
         <SortSelect query={query} />
       </div>
 
-      {listing.items.length > 0 ? (
-        <>
-          <ProductGrid products={listing.items} />
-          <Pagination query={query} totalPages={listing.totalPages} />
-        </>
-      ) : (
-        <EmptyListing query={query} totalCount={listing.totalCount} />
-      )}
+      <div className="grid gap-6 md:grid-cols-[14rem_1fr]">
+        <FilterDrawer query={query} options={filters} />
+        <div className="flex flex-col gap-8">
+          {products.items.length > 0 ? (
+            <>
+              <ProductGrid products={products.items} />
+              <Pagination query={query} totalPages={products.totalPages} />
+            </>
+          ) : (
+            <EmptyListing query={query} totalCount={products.totalCount} />
+          )}
+        </div>
+      </div>
     </div>
   )
 }

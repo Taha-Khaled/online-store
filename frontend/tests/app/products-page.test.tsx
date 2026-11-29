@@ -56,6 +56,26 @@ describe('products page', () => {
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
   })
 
+  it('loads the filter options of the current category for the filter panel', async () => {
+    const seen: (string | null)[] = []
+    server.use(
+      http.get(`${API}/api/products/filters`, ({ request }) => {
+        seen.push(new URL(request.url).searchParams.get('category'))
+        return HttpResponse.json({ colors: [{ name: 'Brown', hexCode: '#6B4423' }], sizes: [{ name: '44' }], minPrice: 700, maxPrice: 1800 })
+      }),
+    )
+    await renderProducts({ category: 'shoes-sandals' })
+    expect(seen).toEqual(['shoes-sandals'])
+    const sidebar = screen.getByRole('complementary', { name: 'Filters' })
+    expect(within(sidebar).getByRole('checkbox', { name: 'Brown' })).toBeInTheDocument()
+    expect(within(sidebar).getByRole('checkbox', { name: '44' })).toBeInTheDocument()
+  })
+
+  it('shows the 404 page when the filter endpoint does not know the category', async () => {
+    server.use(http.get(`${API}/api/products/filters`, () => apiError(404, 'categoryNotFound', 'Category not found.')))
+    await expect(renderProducts()).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+  })
+
   it('titles a search and keeps the current sort in the sort control', async () => {
     await renderProducts({ search: 'tee', sort: 'priceAsc' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Results for “tee”')
