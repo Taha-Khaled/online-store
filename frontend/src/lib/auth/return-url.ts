@@ -3,7 +3,6 @@
 
 const CHECK_ORIGIN = 'http://return-url.check'
 const AUTH_PAGES = new Set(['/login', '/register'])
-// eslint-disable-next-line no-control-regex -- control characters are exactly what is rejected
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/
 
 function decodeOnce(raw: string): string | null {
