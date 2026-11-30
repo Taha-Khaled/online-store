@@ -67,6 +67,19 @@ describe('apiFetch', () => {
     expect(request().headers.get('authorization')).toBe('Bearer token-1')
   })
 
+  it('sends an explicit access token instead of the access cookie', async () => {
+    jar = createCookieJar({ store_at: 'cookie-token' })
+    const { request } = await captureRequest()
+    await apiFetch('/api/echo', { auth: true, accessToken: 'fresh-token' })
+    expect(request().headers.get('authorization')).toBe('Bearer fresh-token')
+  })
+
+  it('sends an explicit access token even when there is no session cookie', async () => {
+    const { request } = await captureRequest()
+    await apiFetch('/api/echo', { accessToken: 'fresh-token' })
+    expect(request().headers.get('authorization')).toBe('Bearer fresh-token')
+  })
+
   it('sends no Authorization header without auth, or when there is no access cookie', async () => {
     jar = createCookieJar({ store_at: 'token-1' })
     const first = await captureRequest()
