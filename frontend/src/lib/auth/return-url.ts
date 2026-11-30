@@ -3,7 +3,14 @@
 
 const CHECK_ORIGIN = 'http://return-url.check'
 const AUTH_PAGES = new Set(['/login', '/register'])
-const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/
+
+/** C0 control characters (U+0000–U+001F) and DEL (U+007F), e.g. CR/LF used for header injection. */
+function hasControlCharacter(value: string): boolean {
+  return [...value].some((char) => {
+    const code = char.charCodeAt(0)
+    return code < 0x20 || code === 0x7f
+  })
+}
 
 function decodeOnce(raw: string): string | null {
   try {
@@ -16,7 +23,7 @@ function decodeOnce(raw: string): string | null {
 function isSafeRelativePath(value: string): boolean {
   if (!value.startsWith('/')) return false
   if (value.startsWith('//') || value.includes('\\')) return false
-  if (CONTROL_CHARACTERS.test(value)) return false
+  if (hasControlCharacter(value)) return false
   const url = new URL(value, CHECK_ORIGIN)
   return url.origin === CHECK_ORIGIN && !AUTH_PAGES.has(url.pathname)
 }
