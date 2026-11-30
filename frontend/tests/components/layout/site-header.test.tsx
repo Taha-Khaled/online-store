@@ -19,9 +19,14 @@ describe('SiteHeader', () => {
     expect(within(form).getByRole('button', { name: 'Search' })).toHaveAttribute('type', 'submit')
   })
 
-  it('reserves the cart area for 006', () => {
-    const { container } = render(<SiteHeader />)
-    expect(container.querySelector('[data-slot="cart"]')).toBeInTheDocument()
+  it('shows no cart unless one is given (admins)', () => {
+    render(<SiteHeader />)
+    expect(screen.queryByRole('link', { name: /^Cart/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the cart it is given', () => {
+    render(<SiteHeader cart={{ mode: 'customer', count: 3 }} />)
+    expect(screen.getByRole('link', { name: 'Cart, 3 items' })).toHaveAttribute('href', '/cart')
   })
 
   it('renders the category and account menu slots', () => {

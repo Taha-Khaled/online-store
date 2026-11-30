@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RootLayout, { metadata } from '@/app/layout'
 import { writeSession } from '@/lib/auth/cookies'
-import { authResponse, customerUser } from '../fixtures/auth'
+import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { createCookieJar } from '../helpers/cookie-jar'
 import { apiError } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -58,6 +58,24 @@ describe('root layout', () => {
     expect(html).toContain('Log out')
     expect(html).not.toContain(auth.accessToken)
     expect(html).not.toContain(auth.refreshToken)
+  })
+
+  it("shows a visitor the guest cart link (count filled in by the browser's guest cart)", async () => {
+    const html = await renderLayout()
+    expect(html).toContain('href="/cart"')
+    expect(html).toContain('aria-label="Cart, 0 items"')
+  })
+
+  it('shows a customer the cart link', async () => {
+    writeSession(jar, authResponse(customerUser))
+    const html = await renderLayout()
+    expect(html).toContain('href="/cart"')
+  })
+
+  it('shows an admin no cart (FR-003)', async () => {
+    writeSession(jar, authResponse(adminUser))
+    const html = await renderLayout()
+    expect(html).not.toContain('href="/cart"')
   })
 
   it('titles pages as "<page> | Store"', () => {

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { STORE_NAME } from '@/lib/site'
-import { CartSlot } from './cart-slot'
+import { CartSlot, type CartSlotState } from './cart-slot'
 import { SearchBox } from './search-box'
 
 interface SiteHeaderProps {
@@ -9,9 +9,13 @@ interface SiteHeaderProps {
   categoryMenu?: ReactNode
   /** Login/register or the user's name with logout (US3). */
   accountMenu?: ReactNode
+  /** Which cart the header shows (006); none when omitted. */
+  cart?: CartSlotState
 }
 
-export function SiteHeader({ categoryMenu, accountMenu }: Readonly<SiteHeaderProps>) {
+const NO_CART: CartSlotState = { mode: 'none' }
+
+export function SiteHeader({ categoryMenu, accountMenu, cart = NO_CART }: Readonly<SiteHeaderProps>) {
   return (
     <header className="relative border-b bg-background">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
@@ -24,7 +28,7 @@ export function SiteHeader({ categoryMenu, accountMenu }: Readonly<SiteHeaderPro
         </div>
         <div className="ml-auto flex items-center gap-2">
           {accountMenu}
-          <CartSlot />
+          <CartSlot cart={cart} />
         </div>
       </div>
     </header>
