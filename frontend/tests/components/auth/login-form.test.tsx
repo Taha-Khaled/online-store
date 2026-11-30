@@ -1,0 +1,74 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { LoginForm } from '@/components/auth/login-form'
+import { loginAction } from '@/lib/auth/actions'
+
+vi.mock('@/lib/auth/actions', () => ({ loginAction: vi.fn() }))
+
+const action = vi.mocked(loginAction)
+
+beforeEach(() => action.mockReset())
+
+async function fillAndSubmit(email: string, password: string) {
+  if (email) await userEvent.type(screen.getByLabelText('Email'), email)
+  if (password) await userEvent.type(screen.getByLabelText('Password'), password)
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+}
+
+describe('LoginForm', () => {
+  it('checks the fields in the browser before calling the server', async () => {
+    render(<LoginForm />)
+    await fillAndSubmit('', '')
+    expect(await screen.findByText('Email is required.')).toBeInTheDocument()
+    expect(screen.getByText('Password is required.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is required.')
+    expect(action).not.toHaveBeenCalled()
+  })
+
+  it('sends the credentials and the returnUrl to the login action', async () => {
+    action.mockResolvedValue(undefined as never)
+    render(<LoginForm returnUrl="/account" />)
+    await fillAndSubmit('customer@store.local', 'secret123')
+    expect(action).toHaveBeenCalledWith({ email: 'customer@store.local', password: 'secret123', returnUrl: '/account' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the generic login error from the server (AC8)', async () => {
+    action.mockResolvedValue({ ok: false, formError: 'Email or password is incorrect.' })
+    render(<LoginForm />)
+    await fillAndSubmit('customer@store.local', 'wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect.')
+  })
+
+  it('shows server field errors on their fields', async () => {
+    action.mockResolvedValue({ ok: false, fieldErrors: { password: 'Password is too long.' } })
+    render(<LoginForm />)
+    await fillAndSubmit('customer@store.local', 'secret123')
+    expect(await screen.findByText('Password is too long.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('clears an earlier form error on the next try', async () => {
+    action.mockResolvedValueOnce({ ok: false, formError: 'Email or password is incorrect.' })
+    action.mockResolvedValueOnce({ ok: false, fieldErrors: {} })
+    render(<LoginForm />)
+    await fillAndSubmit('customer@store.local', 'wrong')
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('disables the button while logging in', async () => {
+    let finish: (value: undefined) => void = () => undefined
+    action.mockReturnValue(new Promise((resolve) => (finish = resolve as never)) as never)
+    render(<LoginForm />)
+    await fillAndSubmit('customer@store.local', 'secret123')
+    expect(await screen.findByRole('button', { name: 'Logging in…' })).toBeDisabled()
+    finish(undefined)
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeEnabled()
+  })
+})
