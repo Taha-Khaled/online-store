@@ -1,13 +1,21 @@
 import { http } from 'msw'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RootLayout, { metadata } from '@/app/layout'
+import { writeSession } from '@/lib/auth/cookies'
+import { authResponse, customerUser } from '../fixtures/auth'
 import { createCookieJar } from '../helpers/cookie-jar'
 import { apiError } from '../msw/handlers'
 import { server } from '../msw/server'
 
 vi.mock('next/font/google', () => ({ Geist: () => ({ variable: 'font-geist-test' }) }))
-vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
+let jar = createCookieJar()
+vi.mock('next/headers', () => ({ cookies: async () => jar }))
+vi.mock('@/lib/auth/actions', () => ({ logoutAction: vi.fn() }))
+
+beforeEach(() => {
+  jar = createCookieJar()
+})
 
 async function renderLayout() {
   const element = await RootLayout({ children: <p>Page body</p> })
@@ -34,6 +42,22 @@ describe('root layout', () => {
     expect(html).toContain('<p>Page body</p>')
     expect(html).not.toContain('>Categories<')
     expect(html).not.toContain('category=')
+  })
+
+  it('shows log in and register to a visitor', async () => {
+    const html = await renderLayout()
+    expect(html).toContain('href="/login"')
+    expect(html).not.toContain('Log out')
+  })
+
+  it("shows the logged-in user's name and log out, without any token in the page", async () => {
+    const auth = authResponse(customerUser)
+    writeSession(jar, auth)
+    const html = await renderLayout()
+    expect(html).toContain('Demo Customer')
+    expect(html).toContain('Log out')
+    expect(html).not.toContain(auth.accessToken)
+    expect(html).not.toContain(auth.refreshToken)
   })
 
   it('titles pages as "<page> | Store"', () => {
