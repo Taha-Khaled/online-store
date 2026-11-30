@@ -59,6 +59,39 @@ Removed sections:
   - Project Workflow → Work items: "there are no external issues" replaced by: each feature is
     tracked by one GitHub issue, and the feature's PR description includes `Closes #<issue>`.
 
+1.7.5 → 1.8.0 (MINOR):
+  - Project Workflow → Approved dependencies: added frontend test tools `vitest`,
+    `@vitest/coverage-v8`, `@testing-library/react`, `@testing-library/user-event`,
+    `@testing-library/jest-dom`, `jsdom`, `msw`, `@playwright/test`.
+  - Project Workflow → Coverage: frontend coverage rule (80% lines and branches on changed code,
+    measured with Vitest; exclusions for generated shadcn/ui components, Next.js config files and
+    type-only files; Playwright end-to-end tests run against the local backend and do not count
+    toward coverage).
+  - Project Workflow → Frontend language: TypeScript in strict mode.
+  - Reason: 005-frontend-store is the first frontend feature and needs approved test tools and a
+    frontend coverage rule before its spec is written.
+
+1.8.0 → 1.8.1 (PATCH):
+  - Project Workflow → Work items: one GitHub issue may track several features; each of those
+    features' PRs uses `Refs #<issue>` and only the last one uses `Closes #<issue>`.
+  - Reason: issue #11 covers 005-frontend-store, 006 and 007; closing it with the first PR would
+    leave the remaining work untracked.
+
+1.8.1 → 1.8.2 (PATCH):
+  - Project Workflow → Frontend runtime: Node.js 24 LTS.
+  - Project Workflow → Approved dependencies: Frontend adds `@hookform/resolvers`, `server-only`
+    and the shadcn/ui component dependencies `radix-ui`, `class-variance-authority`, `clsx`,
+    `tailwind-merge`, `tw-animate-css`; new Frontend tooling group: `typescript`, `@types/node`,
+    `@types/react`, `@types/react-dom`, `eslint`, `eslint-config-next`, `@tailwindcss/postcss`.
+  - Reason: approved by the developer during the 005-frontend-store plan (research R13); the latest
+    frontend test tools (vitest 5, msw 3, jsdom 31, eslint 10) require Node.js 22.12 or later.
+
+1.8.2 → 1.8.3 (PATCH):
+  - Core Principles → III. Security: cookies are Secure whenever served over HTTPS (production);
+    local development over plain HTTP is exempt.
+  - Reason: 005-frontend-store analysis finding D1; local development runs over plain HTTP, and
+    Deployment already requires HTTPS before release.
+
 Follow-up TODOs:
   - None.
 
@@ -123,7 +156,8 @@ proof of concept easy to review.
   and MUST NEVER set cookies. Role-based authorization MUST be applied on every admin endpoint.
 - The Next.js app acts as a backend-for-frontend (BFF): it MUST store the JWT in an httpOnly,
   Secure cookie on its own domain and forward it to the API from the server. The browser MUST
-  NEVER call the API directly, except to load public product images.
+  NEVER call the API directly, except to load public product images. Cookies are Secure whenever
+  served over HTTPS (production); local development over plain HTTP is exempt.
 - Secrets (admin and demo passwords, JWT key, connection string) come from User Secrets in
   development and environment variables in production. They MUST NEVER be committed.
 
@@ -247,7 +281,8 @@ These rules adapt the developer's global agent rules to this project. Where they
 this section applies.
 
 - **Work items**: each feature is tracked by one GitHub issue, and the feature's PR description
-  includes `Closes #<issue>`. The work item number is the Spec Kit task ID
+  includes `Closes #<issue>`. One issue may track several features: each of those features' PRs
+  includes `Refs #<issue>`, and only the last one includes `Closes #<issue>`. The work item number is the Spec Kit task ID
   from the feature's `tasks.md`, written with `F` and its feature number: `#F<feature>-<task>`
   (e.g. `feat #F004-T005 add variant endpoints`). Commits that belong to a feature but to no
   task in its list use `#F<feature>` (e.g. `docs #F004 ...`). The `F` stops GitHub from reading
@@ -257,6 +292,12 @@ this section applies.
 - **Coverage**: changed code must reach 80% line and branch coverage. Excluded from coverage:
   EF Core migrations, entity configurations, seed data, `Program.cs` and DI registration, and
   DTOs without logic.
+- **Frontend coverage**: changed frontend code must reach 80% line and branch coverage,
+  measured with Vitest. Excluded from coverage: generated shadcn/ui components
+  (`components/ui/**`), Next.js config files, and type-only files. Playwright end-to-end tests
+  run against the local backend and are not counted in coverage.
+- **Frontend language**: the frontend uses TypeScript in strict mode.
+- **Frontend runtime**: Node.js 24 LTS.
 - **Local database**: the local SQL Server instance used for development is not a real
   database. The agent may create and apply migrations and run seeding against it without
   asking. Any other database requires approval.
@@ -271,7 +312,14 @@ this section applies.
     `Microsoft.AspNetCore.Mvc.Testing`, `coverlet.collector`. Integration tests run against the
     local SQL Server instance (one uniquely named database per test, dropped afterwards).
   - Frontend: `next`, `react`, `react-dom`, `tailwindcss`, shadcn/ui components,
-    `lucide-react`, `zod`, `react-hook-form`
+    `lucide-react`, `zod`, `react-hook-form`, `@hookform/resolvers`, `server-only`, and the
+    shadcn/ui component dependencies `radix-ui`, `class-variance-authority`, `clsx`,
+    `tailwind-merge`, `tw-animate-css`
+  - Frontend tooling: `typescript`, `@types/node`, `@types/react`, `@types/react-dom`, `eslint`,
+    `eslint-config-next`, `@tailwindcss/postcss`
+  - Frontend tests: `vitest`, `@vitest/coverage-v8`, `@testing-library/react`,
+    `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom`, `msw`,
+    `@playwright/test`
   - Anything else requires approval.
 - **Frontend/backend separation**: database and backend work belong to the backend side.
   Frontend work is always done in separate tasks, branches, and PRs.
@@ -291,4 +339,4 @@ this section applies.
   Security and Data Access principles checked explicitly (see Quality Gates). Plans produced by
   `/speckit-plan` must pass a Constitution Check against this document.
 
-**Version**: 1.7.5 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-26
+**Version**: 1.8.3 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
