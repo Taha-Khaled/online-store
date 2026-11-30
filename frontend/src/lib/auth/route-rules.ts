@@ -11,6 +11,7 @@ export type RouteDecision =
   | { kind: 'notAllowed' }
 
 const NEXT: RouteDecision = { kind: 'next' }
+const TO_ADMIN: RouteDecision = { kind: 'redirect', to: '/admin' }
 
 function isUnder(pathname: string, root: string): boolean {
   return pathname === root || pathname.startsWith(`${root}/`)
@@ -22,10 +23,14 @@ function toLogin(pathname: string, search: string): RouteDecision {
 
 /** `search` is the raw query string including `?` (or empty); `role` is null for a visitor. */
 export function decideRoute(pathname: string, search: string, role: UserRole | null): RouteDecision {
-  if (isUnder(pathname, '/account')) {
+  // Customer-only pages: /account (and its orders) and /checkout (006 research R7).
+  if (isUnder(pathname, '/account') || isUnder(pathname, '/checkout')) {
     if (role === null) return toLogin(pathname, search)
-    return role === 'Admin' ? { kind: 'redirect', to: '/admin' } : NEXT
+    return role === 'Admin' ? TO_ADMIN : NEXT
   }
+
+  // The cart is for visitors and customers; admins have none (006 FR-003).
+  if (isUnder(pathname, '/cart')) return role === 'Admin' ? TO_ADMIN : NEXT
 
   if (isUnder(pathname, '/admin')) {
     if (role === null) return toLogin(pathname, search)
@@ -33,7 +38,7 @@ export function decideRoute(pathname: string, search: string, role: UserRole | n
   }
 
   if ((pathname === '/login' || pathname === '/register') && role !== null) {
-    if (role === 'Admin') return { kind: 'redirect', to: '/admin' }
+    if (role === 'Admin') return TO_ADMIN
     const returnUrl = new URLSearchParams(search).get('returnUrl')
     return { kind: 'redirect', to: safeReturnUrl(returnUrl, landingPage(role)) }
   }
