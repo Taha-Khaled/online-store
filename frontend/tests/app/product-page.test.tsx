@@ -51,8 +51,7 @@ describe('product page metadata', () => {
     })
   })
 
-  it('calls the API once per request for metadata and page together', async () => {
-    // React `cache` only dedupes inside a server render; in tests each call is separate.
+  it('loads the product with a single API call for the metadata', async () => {
     await generateMetadata(params('classic-loafers'))
     expect(callCount('GET /api/products/:slug')).toBe(1)
   })
