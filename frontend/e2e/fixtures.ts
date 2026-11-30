@@ -29,12 +29,17 @@ export const test = base.extend<{ apiRequestGuard: string[] }>({
 
 export { expect }
 
-export async function loginAs(page: Page, role: Role) {
+/** Fills and submits the login form on the current page (keeps any returnUrl in its address). */
+export async function submitLogin(page: Page, role: Role) {
   const account = ACCOUNTS[role]
   const password = process.env[account.passwordEnv]
   if (!password) throw new Error(`${account.passwordEnv} is not set.`)
-  await page.goto('/login')
   await page.getByLabel('Email').fill(account.email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
+}
+
+export async function loginAs(page: Page, role: Role) {
+  await page.goto('/login')
+  await submitLogin(page, role)
 }
