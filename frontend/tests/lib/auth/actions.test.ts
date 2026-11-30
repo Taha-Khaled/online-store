@@ -6,6 +6,7 @@ import { loginAction, logoutAction, registerAction } from '@/lib/auth/actions'
 import { readUser, SESSION_COOKIES, writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../../helpers/cookie-jar'
+import { redirectTarget } from '../../helpers/redirect'
 import { apiError, callCount } from '../../msw/handlers'
 import { server } from '../../msw/server'
 
@@ -20,18 +21,6 @@ vi.mock('@/lib/api/auth', async (importOriginal) => {
 const API = 'http://api.test'
 const credentials = { email: 'customer@store.local', password: 'secret123' }
 const newCustomer = { fullName: 'New Person', email: 'new@example.com', phone: '+20100', password: 'abc12345' }
-
-/** `redirect()` throws an error whose digest names the target URL. */
-async function redirectTarget(promise: Promise<unknown>): Promise<string> {
-  try {
-    await promise
-  } catch (error) {
-    const digest = (error as { digest?: string }).digest ?? ''
-    if (digest.startsWith('NEXT_REDIRECT')) return digest.split(';')[2]
-    throw error
-  }
-  throw new Error('expected a redirect')
-}
 
 beforeEach(() => {
   jar = createCookieJar()
