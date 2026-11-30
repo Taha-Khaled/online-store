@@ -1,4 +1,5 @@
 import type { Cart, CartItem, CartLineStatus } from '@/lib/api/types'
+import type { CartLineView } from '@/lib/cart/cart-view'
 import { productDetails, productSummaries } from './catalog'
 
 // Cart fixtures built from the seed-like catalog fixture, so prices and limits match the 001 seed
@@ -91,3 +92,41 @@ export function cartOf(items: CartItem[]): Cart {
 }
 
 export const emptyCart: Cart = cartOf([])
+
+/** A cart line view; by default Basic Ribbed Top White/S ×2, available, as a guest line. */
+export function lineView(overrides: Partial<CartLineView> = {}): CartLineView {
+  return {
+    key: `variant-${RIBBED_TOP_WHITE_S}`,
+    itemId: null,
+    variantId: RIBBED_TOP_WHITE_S,
+    slug: 'basic-ribbed-top',
+    productName: 'Basic Ribbed Top',
+    colorName: 'White',
+    sizeName: 'S',
+    unitPrice: 300,
+    lineTotal: 600,
+    imageSrc: 'http://api.test/images/products/basic-ribbed-top-white.jpg',
+    quantity: 2,
+    maxQuantity: 5,
+    status: 'available',
+    ...overrides,
+  }
+}
+
+/** A guest line whose product could not be found: only ids and quantity are known. */
+export function unavailableLineView(variantId = 99_999): CartLineView {
+  return lineView({
+    key: `variant-${variantId}`,
+    variantId,
+    slug: null,
+    productName: null,
+    colorName: null,
+    sizeName: null,
+    unitPrice: null,
+    lineTotal: null,
+    imageSrc: '/placeholder.svg',
+    quantity: 1,
+    maxQuantity: 0,
+    status: 'unavailable',
+  })
+}
