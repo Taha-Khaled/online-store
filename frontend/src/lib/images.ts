@@ -16,6 +16,20 @@ export function imageSrc(url: string | null | undefined, imagesBaseUrl: string):
   return `${imagesBaseUrl}${url.startsWith('/') ? '' : '/'}${url}`
 }
 
+/** The product with every color image URL made absolute (done on the server before client rendering). */
+export function withAbsoluteImageUrls<T extends { colors: { images: { url: string }[] }[] }>(
+  product: T,
+  imagesBaseUrl: string,
+): T {
+  return {
+    ...product,
+    colors: product.colors.map((color) => ({
+      ...color,
+      images: color.images.map((image) => ({ ...image, url: imageSrc(image.url, imagesBaseUrl) })),
+    })),
+  }
+}
+
 /** The placeholder is a local SVG and is served as-is (next/image `unoptimized`). */
 export function isPlaceholder(src: string): boolean {
   return src === PLACEHOLDER_IMAGE

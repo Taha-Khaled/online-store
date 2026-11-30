@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { imageAlt, imageSrc, isPlaceholder, PLACEHOLDER_IMAGE } from '@/lib/images'
+import { imageAlt, imageSrc, isPlaceholder, PLACEHOLDER_IMAGE, withAbsoluteImageUrls } from '@/lib/images'
 
 const BASE = 'http://api.test'
 
@@ -35,5 +35,25 @@ describe('imageAlt', () => {
 
   it('uses the product name alone when no color applies', () => {
     expect(imageAlt('Classic Cotton T-Shirt')).toBe('Classic Cotton T-Shirt')
+  })
+})
+
+describe('withAbsoluteImageUrls', () => {
+  it('makes every color image absolute without changing anything else', () => {
+    const product = {
+      name: 'Tee',
+      colors: [
+        { name: 'Black', images: [{ url: '/images/products/tee-black.jpg', isMain: true }] },
+        { name: 'White', images: [] },
+      ],
+    }
+    expect(withAbsoluteImageUrls(product, BASE)).toEqual({
+      name: 'Tee',
+      colors: [
+        { name: 'Black', images: [{ url: 'http://api.test/images/products/tee-black.jpg', isMain: true }] },
+        { name: 'White', images: [] },
+      ],
+    })
+    expect(product.colors[0].images[0].url).toBe('/images/products/tee-black.jpg')
   })
 })
