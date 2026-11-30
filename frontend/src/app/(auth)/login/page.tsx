@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LoginForm } from '@/components/auth/login-form'
+import { firstParam } from '@/lib/search-params'
 
 export const metadata: Metadata = { title: 'Log in' }
 
@@ -8,13 +9,9 @@ interface LoginPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-function firstValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
-}
-
 /** `returnUrl` is passed on as-is; the Server Action only follows it when it is safe. */
 export default async function LoginPage({ searchParams }: Readonly<LoginPageProps>) {
-  const returnUrl = firstValue((await searchParams).returnUrl)
+  const returnUrl = firstParam((await searchParams).returnUrl)
   const registerHref = returnUrl ? `/register?returnUrl=${encodeURIComponent(returnUrl)}` : '/register'
 
   return (

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { loginAction } from '@/lib/auth/actions'
 import { type LoginField, type LoginInput, loginSchema } from '@/lib/validation/auth-schemas'
+import { applyActionFailure, FormError } from './action-failure'
 import { FormField } from './form-field'
 
 const FIELDS: readonly LoginField[] = ['email', 'password']
@@ -25,22 +26,13 @@ export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
     setFormError(null)
     startTransition(async () => {
       const result = await loginAction({ ...values, returnUrl })
-      if (!result) return
-      for (const field of FIELDS) {
-        const message = result.fieldErrors?.[field]
-        if (message) setError(field, { message })
-      }
-      setFormError(result.formError ?? null)
+      if (result) setFormError(applyActionFailure(result, FIELDS, setError))
     })
   })
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      {formError && (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {formError}
-        </p>
-      )}
+      <FormError message={formError} />
       <FormField id="login-email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
       <FormField
         id="login-password"
