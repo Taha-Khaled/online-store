@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { safeReturnUrl } from '@/lib/auth/return-url'
+import { landingPage, safeReturnUrl } from '@/lib/auth/return-url'
+
+describe('landingPage', () => {
+  it('sends admins to the admin area and customers home', () => {
+    expect(landingPage('Admin')).toBe('/admin')
+    expect(landingPage('Customer')).toBe('/')
+  })
+})
 
 const HOME = '/'
 
@@ -27,6 +34,7 @@ describe('safeReturnUrl', () => {
     ['a path without a leading slash', 'account'],
     ['a control character', '/account%0d%0aSet-Cookie:x'],
     ['a tab', '/\t/evil.com'],
+    ['a DEL character', '/account%7F'],
     ['the login page', '/login'],
     ['the login page with a query', '/login?returnUrl=/account'],
     ['the register page', '/register'],

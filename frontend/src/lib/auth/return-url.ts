@@ -28,6 +28,11 @@ function isSafeRelativePath(value: string): boolean {
   return url.origin === CHECK_ORIGIN && !AUTH_PAGES.has(url.pathname)
 }
 
+/** Where a user lands by default: admins in the admin area, customers on the home page. */
+export function landingPage(role: 'Customer' | 'Admin'): string {
+  return role === 'Admin' ? '/admin' : '/'
+}
+
 /** The decoded path when it is a safe, useful relative path on this site; otherwise `fallback`. */
 export function safeReturnUrl(raw: string | null | undefined, fallback: string): string {
   if (!raw) return fallback
