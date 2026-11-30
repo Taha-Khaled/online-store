@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import type { CartMode } from '@/components/product/add-to-cart'
 import { ProductView } from '@/components/product/product-view'
 import { getProduct } from '@/lib/api/catalog'
 import type { ProductDetails } from '@/lib/api/types'
+import { getSession } from '@/lib/auth/session'
 import { categoryHref } from '@/lib/catalog/product-query'
 import { getConfig } from '@/lib/config'
 import { formatMoney } from '@/lib/format/money'
@@ -27,12 +29,18 @@ export async function generateMetadata({ params }: Readonly<ProductPageProps>): 
   return { title: product.name, description: metaDescription(product.description) }
 }
 
+/** Visitors add to the guest cart; admins have no cart (006 FR-003). */
+async function cartMode(): Promise<CartMode> {
+  const session = await getSession()
+  return session ? 'none' : 'guest'
+}
+
 export default async function ProductPage({ params }: Readonly<ProductPageProps>) {
-  const product = await loadProduct((await params).slug)
+  const [product, mode] = await Promise.all([params.then(({ slug }) => loadProduct(slug)), cartMode()])
   const { category } = product
 
   return (
-    <ProductView product={withAbsoluteImageUrls(product, getConfig().imagesBaseUrl)}>
+    <ProductView product={withAbsoluteImageUrls(product, getConfig().imagesBaseUrl)} cartMode={mode}>
       <div className="flex flex-col gap-3">
         <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
           <span>{category.parentName}</span>

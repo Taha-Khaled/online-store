@@ -1,12 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import { http } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProductPage, { generateMetadata } from '@/app/(store)/products/[slug]/page'
+import { writeSession } from '@/lib/auth/cookies'
+import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { createCookieJar } from '../helpers/cookie-jar'
 import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
 
-vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
+let jar = createCookieJar()
+vi.mock('next/headers', () => ({ cookies: async () => jar }))
+
+beforeEach(() => {
+  jar = createCookieJar()
+})
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) })
 const NBSP = ' '
@@ -25,6 +32,23 @@ describe('product page', () => {
     render(await ProductPage(params('classic-cotton-t-shirt')))
     const src = decodeURIComponent(screen.getByRole('img', { name: 'Classic Cotton T-Shirt – Black' }).getAttribute('src') ?? '')
     expect(src).toContain('http://api.test/images/products/classic-cotton-t-shirt-black.jpg')
+  })
+
+  it('lets a visitor add to the guest cart (006)', async () => {
+    render(await ProductPage(params('classic-cotton-t-shirt')))
+    expect(screen.getByRole('button', { name: 'Add to cart' })).toBeInTheDocument()
+  })
+
+  it('shows an admin no add-to-cart (006 AC 10)', async () => {
+    writeSession(jar, authResponse(adminUser))
+    render(await ProductPage(params('classic-cotton-t-shirt')))
+    expect(screen.queryByRole('button', { name: 'Add to cart' })).not.toBeInTheDocument()
+  })
+
+  it('never puts a customer’s additions in the guest cart (FR-002; the server cart comes in T018)', async () => {
+    writeSession(jar, authResponse(customerUser))
+    render(await ProductPage(params('classic-cotton-t-shirt')))
+    expect(screen.queryByRole('button', { name: 'Add to cart' })).not.toBeInTheDocument()
   })
 
   it('shows the 404 page for an unknown or inactive product (AC6)', async () => {
