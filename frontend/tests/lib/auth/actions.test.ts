@@ -172,7 +172,8 @@ describe('guest cart merge on login and register (006 research R4)', () => {
   const TEE_BLACK_M = { variantId: TSHIRT_BLACK_M, slug: 'classic-cotton-t-shirt', quantity: 1 }
   const TEE_WHITE_L = { variantId: TSHIRT_WHITE_L, slug: 'classic-cotton-t-shirt', quantity: 1 }
 
-  const outcome = () => decodeMergeResult(jar.get(MERGE_COOKIE)?.value)
+  // Next.js URL-encodes the value it writes; the browser reads it that way.
+  const outcome = () => decodeMergeResult(encodeURIComponent(jar.get(MERGE_COOKIE)?.value ?? ''))
 
   it('merges into the server cart with the new token, writes ok, and still redirects (AC 4)', async () => {
     let authorization: string | null = null

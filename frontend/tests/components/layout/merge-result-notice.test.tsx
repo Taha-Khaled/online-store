@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { usePathname } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MergeResultNotice } from '@/components/layout/merge-result-notice'
-import { encodeMergeResult, MERGE_COOKIE, type MergeOutcome } from '@/lib/auth/merge-cookie'
+import { MERGE_COOKIE, type MergeOutcome, serializeMergeResult } from '@/lib/auth/merge-cookie'
 import { addToGuestCart, clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }))
@@ -15,6 +15,9 @@ function outcome(overrides: Partial<MergeOutcome> = {}): MergeOutcome {
   nextId += 1
   return { id: `merge-${nextId}`, ok: true, adjustments: [], more: 0, ...overrides }
 }
+
+/** As Next.js writes it: the serialized value, URL-encoded. */
+const encodeMergeResult = (o: MergeOutcome) => encodeURIComponent(serializeMergeResult(o))
 
 function setMergeCookie(value: string) {
   document.cookie = `${MERGE_COOKIE}=${value}; Path=/`

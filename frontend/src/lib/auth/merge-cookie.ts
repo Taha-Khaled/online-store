@@ -40,22 +40,25 @@ export interface MergeCookie {
   maxAge: number
 }
 
-function encode(outcome: MergeOutcome): string {
-  return encodeURIComponent(JSON.stringify(outcome))
-}
-
-/** The cookie value; trailing adjustments move into `more` until it fits. */
-export function encodeMergeResult(outcome: MergeOutcome): string {
+/**
+ * The cookie value to hand to Next.js: plain JSON, because Next.js URL-encodes every cookie value it
+ * writes. Trailing adjustments move into `more` until the encoded value — what the browser stores —
+ * fits.
+ */
+export function serializeMergeResult(outcome: MergeOutcome): string {
   let current = outcome
-  let value = encode(current)
-  while (value.length > MAX_ENCODED_LENGTH && current.adjustments.length > 0) {
+  let json = JSON.stringify(current)
+  while (encodeURIComponent(json).length > MAX_ENCODED_LENGTH && current.adjustments.length > 0) {
     current = { ...current, adjustments: current.adjustments.slice(0, -1), more: current.more + 1 }
-    value = encode(current)
+    json = JSON.stringify(current)
   }
-  return value
+  return json
 }
 
-/** The outcome in a cookie value, or null when it is missing or not what this site writes. */
+/**
+ * The outcome in the cookie as the browser sees it (`document.cookie`, URL-encoded once), or null
+ * when it is missing or not what this site writes.
+ */
 export function decodeMergeResult(value: string | undefined): MergeOutcome | null {
   if (!value) return null
   try {
@@ -69,7 +72,7 @@ export function decodeMergeResult(value: string | undefined): MergeOutcome | nul
 export function mergeCookie(outcome: MergeOutcome): MergeCookie {
   return {
     name: MERGE_COOKIE,
-    value: encodeMergeResult(outcome),
+    value: serializeMergeResult(outcome),
     httpOnly: false,
     sameSite: 'lax',
     // Same rule as the session cookies: Secure over HTTPS (production) only.
