@@ -1,19 +1,7 @@
-import type { Page } from '@playwright/test'
-import { expect, readGuestCart, test } from './fixtures'
+import { addToCart, cartLink, expect, readGuestCart, test } from './fixtures'
 
 // 006 US1 against the 001 seed data (spec AC 1–3). Each test has its own browser context, so its
 // own empty localStorage; nothing here changes the database.
-
-async function addToCart(page: Page, slug: string, color: string, size: string, quantity = 1) {
-  await page.goto(`/products/${slug}`)
-  // Radios are visually hidden behind their labels (chips); click the visible label like a user.
-  await page.getByRole('group', { name: /^Color/ }).locator('label', { hasText: color }).click()
-  await page.getByRole('group', { name: 'Size' }).locator('label', { hasText: new RegExp(`^${size}$`) }).click()
-  for (let i = 1; i < quantity; i++) await page.getByRole('button', { name: 'Increase quantity' }).click()
-  await page.getByRole('button', { name: 'Add to cart' }).click()
-}
-
-const cartLink = (page: Page) => page.getByRole('banner').getByRole('link', { name: /^Cart/ })
 
 test('a visitor adds Basic Ribbed Top White/S ×2: header 2, cart subtotal 600, shipping at checkout (AC 1)', async ({ page }) => {
   await addToCart(page, 'basic-ribbed-top', 'White', 'S', 2)
