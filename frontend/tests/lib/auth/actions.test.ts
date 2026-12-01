@@ -4,11 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { login } from '@/lib/api/auth'
 import { loginAction, logoutAction, registerAction } from '@/lib/auth/actions'
 import { readUser, SESSION_COOKIES, writeSession } from '@/lib/auth/cookies'
+import { decodeMergeResult, MERGE_COOKIE } from '@/lib/auth/merge-cookie'
 import { adminUser, authResponse, customerUser } from '../../fixtures/auth'
+import { RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M, TSHIRT_WHITE_L } from '../../fixtures/cart'
 import { createCookieJar, type CookieJar } from '../../helpers/cookie-jar'
 import { redirectTarget } from '../../helpers/redirect'
 import { apiError, callCount } from '../../msw/handlers'
 import { server } from '../../msw/server'
+import { serverCart } from '../../msw/shopping'
 
 let jar: CookieJar
 vi.mock('next/headers', () => ({ cookies: async () => jar }))
@@ -161,5 +164,95 @@ describe('logoutAction', () => {
     await expect(redirectTarget(logoutAction())).resolves.toBe('/')
     expect(callCount('POST /api/auth/logout')).toBe(0)
     expect(jar.getAll()).toEqual([])
+  })
+})
+
+describe('guest cart merge on login and register (006 research R4)', () => {
+  const TOP = { variantId: RIBBED_TOP_WHITE_S, slug: 'basic-ribbed-top', quantity: 2 }
+  const TEE_BLACK_M = { variantId: TSHIRT_BLACK_M, slug: 'classic-cotton-t-shirt', quantity: 1 }
+  const TEE_WHITE_L = { variantId: TSHIRT_WHITE_L, slug: 'classic-cotton-t-shirt', quantity: 1 }
+
+  const outcome = () => decodeMergeResult(jar.get(MERGE_COOKIE)?.value)
+
+  it('merges into the server cart with the new token, writes ok, and still redirects (AC 4)', async () => {
+    let authorization: string | null = null
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/api/cart/merge')) authorization = request.headers.get('authorization')
+    })
+    await expect(redirectTarget(loginAction({ ...credentials, returnUrl: '/checkout', guestCart: [TOP] }))).resolves.toBe(
+      '/checkout',
+    )
+    server.events.removeAllListeners()
+
+    expect(authorization).toBe(`Bearer ${jar.get(SESSION_COOKIES.accessToken)?.value}`)
+    expect(serverCart()).toMatchObject([{ variantId: RIBBED_TOP_WHITE_S, quantity: 2 }])
+    expect(outcome()).toEqual({ id: expect.any(String), ok: true, adjustments: [], more: 0 })
+    expect(jar.options(MERGE_COOKIE)).toMatchObject({ httpOnly: false, sameSite: 'lax', path: '/', maxAge: 60 })
+  })
+
+  it('names skipped and reduced entries from the API, never from the browser (US2-3)', async () => {
+    const unknownVariant = { variantId: 99_999, slug: 'basic-ribbed-top', quantity: 1 }
+    const tooMany = { ...TEE_BLACK_M, quantity: 3 }
+    await redirectTarget(loginAction({ ...credentials, guestCart: [TOP, tooMany, TEE_WHITE_L, unknownVariant] }))
+    expect(outcome()).toMatchObject({
+      ok: true,
+      adjustments: [
+        { name: 'Classic Cotton T-Shirt', reason: 'quantityReduced', quantity: 1 },
+        { name: 'Classic Cotton T-Shirt', reason: 'outOfStock', quantity: 0 },
+        { name: null, reason: 'variantNotFound', quantity: 0 },
+      ],
+    })
+    // One product lookup per slug, however many adjustments it has.
+    expect(callCount('GET /api/products/:slug')).toBe(2)
+  })
+
+  it('leaves a name out when its product cannot be loaded', async () => {
+    server.use(http.get(`${API}/api/products/:slug`, () => HttpResponse.error()))
+    await redirectTarget(loginAction({ ...credentials, guestCart: [TEE_WHITE_L] }))
+    expect(outcome()).toMatchObject({ ok: true, adjustments: [{ name: null, reason: 'outOfStock' }] })
+  })
+
+  it('writes ok: false when the merge fails, and the login still succeeds (FR-020)', async () => {
+    server.use(http.post(`${API}/api/cart/merge`, () => HttpResponse.error()))
+    await expect(redirectTarget(loginAction({ ...credentials, guestCart: [TOP] }))).resolves.toBe('/')
+    expect(readUser(jar)).toEqual(customerUser)
+    expect(outcome()).toEqual({ id: expect.any(String), ok: false, adjustments: [], more: 0 })
+  })
+
+  it('writes ok: false for an API error from the merge too', async () => {
+    server.use(http.post(`${API}/api/cart/merge`, () => apiError(500, 'internalError', 'Unexpected error.')))
+    await redirectTarget(loginAction({ ...credentials, guestCart: [TOP] }))
+    expect(outcome()?.ok).toBe(false)
+  })
+
+  it('does not merge for an admin and leaves no cookie (FR-022)', async () => {
+    server.use(http.post(`${API}/api/auth/login`, () => HttpResponse.json(authResponse(adminUser))))
+    await expect(redirectTarget(loginAction({ ...credentials, guestCart: [TOP] }))).resolves.toBe('/admin')
+    expect(callCount('POST /api/cart/merge')).toBe(0)
+    expect(jar.has(MERGE_COOKIE)).toBe(false)
+  })
+
+  it.each([
+    ['no guest cart', undefined],
+    ['an empty guest cart', []],
+    ['an invalid guest cart', [{ variantId: 'x', slug: 'a', quantity: 9 }]],
+    ['more than 30 lines', Array.from({ length: 31 }, (_, i) => ({ variantId: i + 1, slug: 'a', quantity: 1 }))],
+  ])('does not merge with %s, and the login is unaffected', async (_, guestCart) => {
+    await expect(redirectTarget(loginAction({ ...credentials, guestCart }))).resolves.toBe('/')
+    expect(callCount('POST /api/cart/merge')).toBe(0)
+    expect(jar.has(MERGE_COOKIE)).toBe(false)
+  })
+
+  it('does not merge when the login fails', async () => {
+    server.use(http.post(`${API}/api/auth/login`, () => apiError(401, 'invalidCredentials', 'Invalid email or password.')))
+    await loginAction({ ...credentials, guestCart: [TOP] })
+    expect(callCount('POST /api/cart/merge')).toBe(0)
+    expect(jar.getAll()).toEqual([])
+  })
+
+  it('merges the same way after registration (US2-2)', async () => {
+    await expect(redirectTarget(registerAction({ ...newCustomer, guestCart: [TOP] }))).resolves.toBe('/')
+    expect(serverCart()).toMatchObject([{ variantId: RIBBED_TOP_WHITE_S, quantity: 2 }])
+    expect(outcome()?.ok).toBe(true)
   })
 })
