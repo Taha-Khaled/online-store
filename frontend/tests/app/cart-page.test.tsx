@@ -62,6 +62,8 @@ describe('cart page', () => {
     expect(valueOf('Subtotal')).toHaveTextContent(/EGP.600\.00/)
     expect(valueOf('Shipping')).toHaveTextContent(/EGP.50\.00/)
     expect(valueOf('Total')).toHaveTextContent(/EGP.650\.00/)
+    expect(screen.getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout')
+    expect(screen.getByRole('button', { name: 'Remove Basic Ribbed Top' })).toBeInTheDocument()
   })
 
   it("shows a customer's empty server cart", async () => {

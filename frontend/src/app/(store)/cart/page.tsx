@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { CartLines } from '@/components/cart/cart-lines'
 import { CartNotice, parseCartNotice } from '@/components/cart/cart-notice'
-import { CartSummary } from '@/components/cart/cart-summary'
+import { CustomerCartView } from '@/components/cart/customer-cart-view'
 import { EmptyCart } from '@/components/cart/empty-cart'
 import { GuestCartView } from '@/components/cart/guest-cart-view'
 import { getCart } from '@/lib/api/cart'
@@ -35,13 +34,7 @@ async function loadCart(): Promise<Cart> {
 async function customerCart() {
   const cart = fromServerCart(await loadCart(), getConfig().imagesBaseUrl)
   if (cart.lines.length === 0) return <EmptyCart />
-
-  return (
-    <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
-      <CartLines lines={cart.lines} />
-      <CartSummary cart={cart} />
-    </div>
-  )
+  return <CustomerCartView cart={cart} />
 }
 
 /** One page for both carts (contracts/routes.md); the proxy already sends admins to /admin. */
