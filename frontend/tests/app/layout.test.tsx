@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RootLayout, { metadata } from '@/app/layout'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
+import { cartItem, RIBBED_TOP_WHITE_S } from '../fixtures/cart'
 import { createCookieJar } from '../helpers/cookie-jar'
-import { apiError } from '../msw/handlers'
+import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
+import { setServerCart } from '../msw/shopping'
 
 vi.mock('next/font/google', () => ({ Geist: () => ({ variable: 'font-geist-test' }) }))
 let jar = createCookieJar()
@@ -66,16 +68,32 @@ describe('root layout', () => {
     expect(html).toContain('aria-label="Cart, 0 items"')
   })
 
-  it('shows a customer the cart link', async () => {
+  it("shows a customer the units in the server cart: one line ×2 → 2 (FR-007, FR-009)", async () => {
     writeSession(jar, authResponse(customerUser))
+    setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
     const html = await renderLayout()
     expect(html).toContain('href="/cart"')
+    expect(html).toContain('aria-label="Cart, 2 items"')
   })
 
-  it('shows an admin no cart (FR-003)', async () => {
+  it("still renders, with the cart link but no number, when the customer's cart cannot be read", async () => {
+    writeSession(jar, authResponse(customerUser))
+    server.use(http.get('http://api.test/api/cart', () => apiError(500, 'internalError', 'Unexpected error.')))
+    const html = await renderLayout()
+    expect(html).toContain('<p>Page body</p>')
+    expect(html).toContain('aria-label="Cart"')
+  })
+
+  it('reads no server cart for a visitor', async () => {
+    await renderLayout()
+    expect(callCount('GET /api/cart')).toBe(0)
+  })
+
+  it('shows an admin no cart and reads none (FR-003)', async () => {
     writeSession(jar, authResponse(adminUser))
     const html = await renderLayout()
     expect(html).not.toContain('href="/cart"')
+    expect(callCount('GET /api/cart')).toBe(0)
   })
 
   it('titles pages as "<page> | Store"', () => {
