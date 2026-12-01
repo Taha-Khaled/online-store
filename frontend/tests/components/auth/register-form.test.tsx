@@ -3,12 +3,17 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegisterForm } from '@/components/auth/register-form'
 import { registerAction } from '@/lib/auth/actions'
+import { addToGuestCart, clearGuestCart } from '@/lib/cart/guest-cart-store'
 
 vi.mock('@/lib/auth/actions', () => ({ registerAction: vi.fn() }))
 
 const action = vi.mocked(registerAction)
 
-beforeEach(() => action.mockReset())
+beforeEach(() => {
+  action.mockReset()
+  localStorage.clear()
+  clearGuestCart()
+})
 
 const details = { fullName: 'New Person', email: 'customer@store.local', phone: '+20100', password: 'abc12345' }
 
@@ -38,7 +43,16 @@ describe('RegisterForm', () => {
     render(<RegisterForm returnUrl="/account" />)
     await fill()
     await submit()
-    expect(action).toHaveBeenCalledWith({ ...details, returnUrl: '/account' })
+    expect(action).toHaveBeenCalledWith({ ...details, returnUrl: '/account', guestCart: [] })
+  })
+
+  it('sends the guest cart along so it can be merged (006 FR-019)', async () => {
+    addToGuestCart({ variantId: 902, slug: 'basic-ribbed-top', quantity: 2 }, 5)
+    action.mockResolvedValue(undefined as never)
+    render(<RegisterForm />)
+    await fill()
+    await submit()
+    expect(action).toHaveBeenCalledWith(expect.objectContaining({ guestCart: [{ variantId: 902, slug: 'basic-ribbed-top', quantity: 2 }] }))
   })
 
   it('shows an existing email on the email field and keeps the other values (AC7)', async () => {
