@@ -29,10 +29,11 @@ export async function generateMetadata({ params }: Readonly<ProductPageProps>): 
   return { title: product.name, description: metaDescription(product.description) }
 }
 
-/** Visitors add to the guest cart; admins have no cart (006 FR-003). */
+/** Visitors add to the guest cart, customers to the server cart; admins have no cart (006 FR-003). */
 async function cartMode(): Promise<CartMode> {
   const session = await getSession()
-  return session ? 'none' : 'guest'
+  if (!session) return 'guest'
+  return session.user.role === 'Customer' ? 'customer' : 'none'
 }
 
 export default async function ProductPage({ params }: Readonly<ProductPageProps>) {

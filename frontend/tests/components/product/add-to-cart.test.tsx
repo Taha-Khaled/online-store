@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddToCart } from '@/components/product/add-to-cart'
+import { addToCartAction } from '@/lib/cart/actions'
 import { addToGuestCart, clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
+
+vi.mock('@/lib/cart/actions', () => ({ addToCartAction: vi.fn() }))
 
 const SLUG = 'basic-ribbed-top'
 const addButton = () => screen.getByRole('button', { name: 'Add to cart' })
@@ -48,6 +51,39 @@ describe('AddToCart for a visitor', () => {
     await userEvent.click(addButton())
     expect(readGuestCart()).toHaveLength(30)
     expect(screen.getByRole('status')).toHaveTextContent('Your cart is full (30 different items).')
+  })
+})
+
+describe('AddToCart for a customer', () => {
+  beforeEach(() => {
+    vi.mocked(addToCartAction).mockReset()
+  })
+
+  it('adds to the server cart with the product page as the return path, never the guest cart', async () => {
+    vi.mocked(addToCartAction).mockResolvedValue({ ok: true })
+    render(<AddToCart mode="customer" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={2} />)
+    await userEvent.click(addButton())
+    expect(addToCartAction).toHaveBeenCalledWith({ variantId: 902, quantity: 2, returnPath: '/products/basic-ribbed-top' })
+    expect(await screen.findByText('Added to your cart.')).toBeInTheDocument()
+    expect(readGuestCart()).toEqual([])
+  })
+
+  it("shows the API's friendly message next to the button (FR-006)", async () => {
+    vi.mocked(addToCartAction).mockResolvedValue({ ok: false, message: 'Only 1 available in total.' })
+    render(<AddToCart mode="customer" slug={SLUG} variant={{ id: 102, maxQuantity: 1 }} quantity={1} />)
+    await userEvent.click(addButton())
+    expect(await screen.findByRole('status')).toHaveTextContent('Only 1 available in total.')
+  })
+
+  it('disables the button while the item is being added', async () => {
+    let finish: (value: { ok: true }) => void = () => {}
+    vi.mocked(addToCartAction).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    render(<AddToCart mode="customer" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={1} />)
+    await userEvent.click(addButton())
+    expect(addButton()).toBeDisabled()
+    finish({ ok: true })
+    expect(await screen.findByText('Added to your cart.')).toBeInTheDocument()
+    expect(addButton()).toBeEnabled()
   })
 })
 

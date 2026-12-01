@@ -45,10 +45,10 @@ describe('product page', () => {
     expect(screen.queryByRole('button', { name: 'Add to cart' })).not.toBeInTheDocument()
   })
 
-  it('never puts a customer’s additions in the guest cart (FR-002; the server cart comes in T018)', async () => {
+  it('lets a customer add to the server cart (006 FR-006)', async () => {
     writeSession(jar, authResponse(customerUser))
     render(await ProductPage(params('classic-cotton-t-shirt')))
-    expect(screen.queryByRole('button', { name: 'Add to cart' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add to cart' })).toBeInTheDocument()
   })
 
   it('shows the 404 page for an unknown or inactive product (AC6)', async () => {
