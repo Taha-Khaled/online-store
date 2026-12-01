@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { AccountMenu } from '@/components/layout/account-menu'
 import type { CartSlotState } from '@/components/layout/cart-slot'
 import { CategoryMenu } from '@/components/layout/category-menu'
+import { MergeResultNotice } from '@/components/layout/merge-result-notice'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { getCart } from '@/lib/api/cart'
@@ -54,7 +55,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           accountMenu={<AccountMenu user={user} />}
           cart={cart}
         />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+          {/* Clears the guest cart and reports the merge after login (006 research R4). */}
+          <MergeResultNotice />
+          {children}
+        </main>
         <SiteFooter categories={categories} />
       </body>
     </html>
