@@ -69,6 +69,21 @@ describe('CustomerCartView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Only 1 available in total.')
   })
 
+  it('sends nothing for a line without a cart line id', async () => {
+    const cart = view(top)
+    const withoutId = { ...cart, lines: [{ ...cart.lines[0], itemId: null }] }
+    render(<CustomerCartView cart={withoutId} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Increase quantity of Basic Ribbed Top' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Basic Ribbed Top' }))
+    expect(updateCartItemAction).not.toHaveBeenCalled()
+    expect(removeCartItemAction).not.toHaveBeenCalled()
+  })
+
+  it('does not offer checkout without the API totals', () => {
+    render(<CustomerCartView cart={{ ...view(top), shipping: null }} />)
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled()
+  })
+
   it('disables the line being saved', async () => {
     let finish: (value: { ok: true }) => void = () => {}
     vi.mocked(removeCartItemAction).mockReturnValue(new Promise((resolve) => (finish = resolve)))
