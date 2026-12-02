@@ -2,10 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect, unstable_rethrow } from 'next/navigation'
+import { z } from 'zod'
 import { getCart } from '@/lib/api/cart'
-import { friendlyMessage } from '@/lib/api/error-messages'
+import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { type ApiError, isApiError } from '@/lib/api/errors'
-import { placeOrder } from '@/lib/api/orders'
+import { cancelOrder, placeOrder } from '@/lib/api/orders'
+import type { ActionResult } from '@/lib/cart/actions'
 import type { CartChangedDetails, CartItem, CartLineStatus, OrderDetails } from '@/lib/api/types'
 import { CHECKOUT_FIELDS, type CheckoutField, checkoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
 import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
@@ -78,6 +80,32 @@ async function checkoutFailure(error: unknown): Promise<PlaceOrderFailure> {
   if (error.code === 'validationFailed') return validationFailure(error)
   // checkoutConflict → "Please try again."; anything else → the generic message.
   return { ok: false, formError: friendlyMessage(error.code) }
+}
+
+const cancelSchema = z.object({ orderId: z.number().int().min(1).max(2_147_483_647) })
+
+/**
+ * Cancels a Pending order (contracts/server-actions.md "cancelOrderAction"; spec FR-031). The page
+ * re-renders after success and after `orderCannotBeCancelled`, so it shows the current status.
+ */
+export async function cancelOrderAction(input: unknown): Promise<ActionResult> {
+  const parsed = cancelSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, message: GENERIC_ERROR_MESSAGE }
+  const { orderId } = parsed.data
+
+  try {
+    await cancelOrder(orderId)
+  } catch (error) {
+    if (!isApiError(error)) throw error
+    if (error.status === 401) redirect(`/auth/session-ended?returnUrl=${encodeURIComponent(`/account/orders/${orderId}`)}`)
+    // The status changed meanwhile (e.g. the admin confirmed it): show what it is now.
+    if (error.code === 'orderCannotBeCancelled') refreshLayout()
+    // orderConflict → "Please try again."; orderNotFound → "We couldn't find that order."
+    return { ok: false, message: friendlyMessage(error.code) }
+  }
+
+  refreshLayout()
+  return { ok: true }
 }
 
 /** Places the order and goes to its confirmation; on failure returns what the form should show. */

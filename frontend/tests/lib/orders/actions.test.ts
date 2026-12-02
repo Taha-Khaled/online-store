@@ -4,14 +4,15 @@ import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
-import { placeOrderAction } from '@/lib/orders/actions'
+import { cancelOrderAction, placeOrderAction } from '@/lib/orders/actions'
 import { authResponse, customerUser } from '../../fixtures/auth'
 import { cartItem, RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../../fixtures/cart'
+import { confirmedOrder, orderDetails, pendingOrder } from '../../fixtures/orders'
 import { createCookieJar, type CookieJar } from '../../helpers/cookie-jar'
 import { redirectTarget } from '../../helpers/redirect'
 import { apiError, callCount } from '../../msw/handlers'
 import { server } from '../../msw/server'
-import { serverCart, serverOrders, setServerCart } from '../../msw/shopping'
+import { serverCart, serverOrders, setServerCart, setServerOrders } from '../../msw/shopping'
 
 let jar: CookieJar
 vi.mock('next/headers', () => ({ cookies: async () => jar }))
@@ -142,6 +143,54 @@ describe('placeOrderAction', () => {
     const signal = new DynamicServerError('dynamic')
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(signal)
     await expect(placeOrderAction(shipping)).rejects.toBe(signal)
+    fetchSpy.mockRestore()
+  })
+})
+
+describe('cancelOrderAction (FR-031)', () => {
+  beforeEach(() => {
+    setServerOrders([orderDetails(), confirmedOrder])
+  })
+
+  it('cancels a Pending order and refreshes the page (AC 9)', async () => {
+    await expect(cancelOrderAction({ orderId: pendingOrder.id })).resolves.toEqual({ ok: true })
+    expect(serverOrders()[0]).toMatchObject({ status: 'Cancelled', canCancel: false })
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
+  it('explains an order that can no longer be cancelled and refreshes to show its status', async () => {
+    await expect(cancelOrderAction({ orderId: confirmedOrder.id })).resolves.toEqual({
+      ok: false,
+      message: 'This order can no longer be cancelled.',
+    })
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
+  it('asks to try again after a conflict, without refreshing', async () => {
+    server.use(http.post(`${API}/api/orders/:id/cancel`, () => apiError(409, 'orderConflict', 'Conflict.')))
+    await expect(cancelOrderAction({ orderId: pendingOrder.id })).resolves.toEqual({ ok: false, message: 'Please try again.' })
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('reports an unknown order', async () => {
+    await expect(cancelOrderAction({ orderId: 12345 })).resolves.toEqual({ ok: false, message: "We couldn't find that order." })
+  })
+
+  it.each([{ orderId: 0 }, { orderId: '9' }, { orderId: 1.5 }, null])('refuses %j without calling the API', async (input) => {
+    await expect(cancelOrderAction(input)).resolves.toEqual({ ok: false, message: GENERIC_ERROR_MESSAGE })
+    expect(callCount('POST /api/orders/:id/cancel')).toBe(0)
+  })
+
+  it('sends an ended session to log in and back to the order', async () => {
+    server.use(http.post(`${API}/api/orders/:id/cancel`, () => apiError(401, 'unauthorized', 'Authentication is required.')))
+    await expect(redirectTarget(cancelOrderAction({ orderId: 9 }))).resolves.toBe('/auth/session-ended?returnUrl=%2Faccount%2Forders%2F9')
+  })
+
+  it("lets Next.js's internal errors through", async () => {
+    const { DynamicServerError } = await import('next/dist/client/components/hooks-server-context')
+    const signal = new DynamicServerError('dynamic')
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(signal)
+    await expect(cancelOrderAction({ orderId: 9 })).rejects.toBe(signal)
     fetchSpy.mockRestore()
   })
 })
