@@ -10,6 +10,14 @@ const email = z
   .max(256, 'Email must be at most 256 characters.')
   .pipe(z.email('Enter a valid email address.'))
 
+/** Phone as the API accepts it (002 FR-013, 003 FR-014): up to 20 ASCII digits with an optional leading +. */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .min(1, 'Phone is required.')
+  .max(20, 'Phone must be at most 20 characters.')
+  .regex(/^\+?[0-9]+$/, 'Use digits only, with an optional leading +.')
+
 export const registerSchema = z.object({
   fullName: z
     .string()
@@ -17,12 +25,7 @@ export const registerSchema = z.object({
     .min(2, 'Full name must be at least 2 characters.')
     .max(100, 'Full name must be at most 100 characters.'),
   email,
-  phone: z
-    .string()
-    .trim()
-    .min(1, 'Phone is required.')
-    .max(20, 'Phone must be at most 20 characters.')
-    .regex(/^\+?[0-9]+$/, 'Use digits only, with an optional leading +.'),
+  phone: phoneSchema,
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters.')
