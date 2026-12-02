@@ -198,10 +198,12 @@ input are recorded as decisions; the findings below fill the gaps they left open
   the database in `globalSetup` would remove it under a running API (whose startup migrations and
   seeding have already run).
 - **Decision**: the API `webServer` command becomes
-  `node e2e/reset-database.ts && dotnet run --project ../backend/src/Store.API --launch-profile http`.
+  `node e2e/reset-database.mts && dotnet run --project ../backend/src/Store.API --launch-profile http`.
   The script runs before the API starts; the API then creates, migrates and seeds
-  `OnlineStore_E2E` on startup (Development, as in 005). Node 24 runs the `.ts` file directly (type
-  stripping); it imports only `node:child_process`.
+  `OnlineStore_E2E` on startup (Development, as in 005). Node 24 runs the `.mts` file directly (type
+  stripping); the `.mts` extension makes it an ES module without `"type": "module"` in
+  `package.json` (a `.ts` file made Node warn on every run). It imports only `node:child_process`
+  and `node:url`.
 - **Tool**: `sqlcmd` (ODBC 17, already installed at
   `C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn`). The global `dotnet ef` on
   the machine is 6.0.36, too old for EF Core 10, and there is no local tool manifest; adding one

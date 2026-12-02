@@ -135,7 +135,7 @@ frontend/
 │       └── orders/ order-list.tsx N  order-details.tsx N  order-status-badge.tsx N  cancel-order-button.tsx N
 ├── tests/                                       mirrors src/; msw/handlers.ts C; fixtures/cart.ts N, orders.ts N
 └── e2e/
-    ├── reset-database.ts                        N  guard + sqlcmd drop
+    ├── reset-database.mts                       N  guard + sqlcmd drop
     ├── fixtures.ts                              C  registerNewCustomer, adminApi (Node-side)
     └── cart.spec.ts  merge.spec.ts  checkout.spec.ts  orders.spec.ts  admin-no-cart.spec.ts   N
 ```

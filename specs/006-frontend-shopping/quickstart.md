@@ -32,7 +32,7 @@ cd frontend
 npm run test:e2e
 ```
 
-Each run: `e2e/reset-database.ts` drops `OnlineStore_E2E` → the API starts and creates, migrates
+Each run: `e2e/reset-database.mts` drops `OnlineStore_E2E` → the API starts and creates, migrates
 and seeds it → the store builds and starts → specs run serially (one worker). The 005 manual reset
 command is no longer needed.
 
