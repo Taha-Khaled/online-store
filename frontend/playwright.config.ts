@@ -49,7 +49,9 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: 'dotnet run --project ../backend/src/Store.API --launch-profile http',
+      // Every run starts from a fresh seed: drop OnlineStore_E2E first; the API re-creates and seeds it
+      // (specs/006-frontend-shopping/research.md R12).
+      command: 'node e2e/reset-database.mts && dotnet run --project ../backend/src/Store.API --launch-profile http',
       url: `${API_URL}/api/categories`,
       env: apiEnv,
       // Never reuse an API already on 5103: it may be running against the developer database.

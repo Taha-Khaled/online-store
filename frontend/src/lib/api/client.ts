@@ -14,6 +14,11 @@ export interface ApiRequest {
   body?: unknown
   /** Send the session's access token as a Bearer header. */
   auth?: boolean
+  /**
+   * Send this access token instead of the session cookie's: used right after login, before the
+   * new cookies reach a request (specs/006-frontend-shopping/research.md R4).
+   */
+  accessToken?: string
 }
 
 function buildUrl(baseUrl: string, path: string, query: ApiRequest['query']): URL {
@@ -30,6 +35,10 @@ function buildUrl(baseUrl: string, path: string, query: ApiRequest['query']): UR
 async function buildHeaders(request: ApiRequest): Promise<Headers> {
   const headers = new Headers({ Accept: 'application/json' })
   if (request.body !== undefined) headers.set('Content-Type', 'application/json')
+  if (request.accessToken) {
+    headers.set('Authorization', `Bearer ${request.accessToken}`)
+    return headers
+  }
   if (!request.auth) return headers
   const accessToken = (await cookies()).get(SESSION_COOKIES.accessToken)?.value
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)

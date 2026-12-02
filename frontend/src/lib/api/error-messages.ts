@@ -13,6 +13,19 @@ const MESSAGES: Record<string, string> = {
   categoryNotFound: "We couldn't find that category.",
   productNotFound: "We couldn't find that product.",
   networkError: "We can't reach the store right now. Please try again in a moment.",
+  // Shopping (003; specs/006-frontend-shopping/contracts/server-actions.md).
+  cartEmpty: 'Your cart is empty.',
+  maxQuantityExceeded: 'You can buy at most 5 of each item.',
+  cartItemNotFound: 'This item is no longer in your cart.',
+  variantNotFound: 'This item is no longer available.',
+  orderNotFound: "We couldn't find that order.",
+  // The actions add the amount still available from the error's details when there is one.
+  insufficientStock: 'There is not enough stock for this item.',
+  cartFull: 'Your cart is full (30 different items).',
+  cartChanged: 'Some items in your cart changed.',
+  checkoutConflict: 'Please try again.',
+  orderCannotBeCancelled: 'This order can no longer be cancelled.',
+  orderConflict: 'Please try again.',
 }
 
 export function friendlyMessage(code: string): string {

@@ -28,6 +28,13 @@ describe('account page', () => {
     expect(screen.getByText('customer@store.local')).toBeInTheDocument()
   })
 
+  it('links to the orders (006 FR-033)', async () => {
+    writeSession(jar, authResponse(customerUser))
+    render(await AccountPage())
+    expect(screen.getByRole('link', { name: 'My orders' })).toHaveAttribute('href', '/account/orders')
+    expect(screen.queryByText('Your orders will appear here.')).not.toBeInTheDocument()
+  })
+
   it('sends a visitor to login and back here afterwards', async () => {
     await expect(redirectTarget(AccountPage())).resolves.toBe('/login?returnUrl=%2Faccount')
   })

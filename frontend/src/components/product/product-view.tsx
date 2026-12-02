@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import type { ProductDetails } from '@/lib/api/types'
 import {
   availableSizes,
+  findVariant,
   initialSelection,
   isSizeAvailable,
   maxQuantity,
@@ -14,6 +15,7 @@ import {
   setQuantity,
 } from '@/lib/catalog/variant-selection'
 import { cn } from '@/lib/utils'
+import { AddToCart, type CartMode } from './add-to-cart'
 import { ProductGallery } from './product-gallery'
 
 interface ProductViewProps {
@@ -21,6 +23,8 @@ interface ProductViewProps {
   product: ProductDetails
   /** Server-rendered name, price and description, shown above the pickers. */
   children?: ReactNode
+  /** Which cart "Add to cart" uses; no button when omitted (006). */
+  cartMode?: CartMode
 }
 
 const choiceClass =
@@ -29,11 +33,13 @@ const choiceClass =
   'has-disabled:cursor-not-allowed has-disabled:text-muted-foreground has-disabled:line-through has-disabled:opacity-60 ' +
   'has-focus-visible:ring-2 has-focus-visible:ring-ring'
 
-export function ProductView({ product, children }: Readonly<ProductViewProps>) {
+export function ProductView({ product, children, cartMode = 'none' }: Readonly<ProductViewProps>) {
   const [selection, setSelection] = useState(() => initialSelection(product))
   const color = product.colors.find((c) => c.id === selection.colorId)
   const max = maxQuantity(product, selection)
   const colorSoldOut = availableSizes(product, selection.colorId).length === 0
+  const variant = selection.sizeId === null ? undefined : findVariant(product, selection.colorId, selection.sizeId)
+  const cartVariant = variant?.inStock ? { id: variant.id, maxQuantity: variant.maxQuantity } : null
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
@@ -133,8 +139,14 @@ export function ProductView({ product, children }: Readonly<ProductViewProps>) {
           {selection.sizeId !== null && max === 1 && <p className="text-sm text-muted-foreground">Only 1 left in this size.</p>}
         </div>
 
-        {/* Add to cart is wired up in 006. */}
-        <div data-slot="add-to-cart" className="min-h-11" />
+        {/* A new variant starts without the previous variant's message. */}
+        <AddToCart
+          key={cartVariant?.id ?? 'none'}
+          mode={cartMode}
+          slug={product.slug}
+          variant={cartVariant}
+          quantity={selection.quantity}
+        />
       </div>
     </div>
   )

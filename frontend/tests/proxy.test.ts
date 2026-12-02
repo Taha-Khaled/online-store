@@ -81,6 +81,14 @@ describe('proxy route protection', () => {
     expect(location(await proxy(request('/account', 'admin')))).toBe(`${STORE}/admin`)
   })
 
+  it('sends a visitor from /checkout to login and an admin from /cart and /checkout to /admin (006)', async () => {
+    expect(location(await proxy(request('/checkout')))).toBe(`${STORE}/login?returnUrl=%2Fcheckout`)
+    expect(passesThrough(await proxy(request('/checkout', 'customer')))).toBe(true)
+    expect(passesThrough(await proxy(request('/cart')))).toBe(true)
+    expect(location(await proxy(request('/cart', 'admin')))).toBe(`${STORE}/admin`)
+    expect(location(await proxy(request('/checkout', 'admin')))).toBe(`${STORE}/admin`)
+  })
+
   it('sends a logged-in customer away from /register to a safe returnUrl only', async () => {
     expect(location(await proxy(request('/register?returnUrl=%2Faccount', 'customer')))).toBe(`${STORE}/account`)
     expect(location(await proxy(request('/login?returnUrl=%2F%2Fevil.com', 'customer')))).toBe(`${STORE}/`)

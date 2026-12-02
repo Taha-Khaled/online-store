@@ -105,6 +105,114 @@ export interface FilterOptions {
 
 export type ProductSort = 'newest' | 'priceAsc' | 'priceDesc' | 'nameAsc'
 
+// Shopping (specs/003-backend-shopping/contracts/api.md; specs/006-frontend-shopping/data-model.md
+// "API types added (003)").
+
+export type CartLineStatus = 'available' | 'quantityReduced' | 'outOfStock' | 'unavailable'
+
+export interface CartItem {
+  itemId: number
+  variantId: number
+  productName: string
+  slug: string
+  colorName: string
+  sizeName: string
+  unitPrice: number
+  lineTotal: number
+  /** The product's main image for this color, or null when it has none. */
+  imageUrl: string | null
+  quantity: number
+  /** min(stock, 5). */
+  maxQuantity: number
+  status: CartLineStatus
+}
+
+export interface Cart {
+  items: CartItem[]
+  /** Number of lines (the header shows units instead). */
+  itemCount: number
+  /** `available` lines only. */
+  subtotal: number
+  /** 0 when the subtotal is 0. */
+  shippingFee: number
+  total: number
+  canCheckout: boolean
+}
+
+export type MergeReason = 'variantNotFound' | 'outOfStock' | 'cartFull' | 'quantityReduced'
+
+export interface MergeAdjustment {
+  variantId: number
+  reason: MergeReason
+  requestedQuantity: number
+  /** 0 when skipped; the quantity actually set when reduced. */
+  quantity: number
+}
+
+export interface MergeResult {
+  cart: Cart
+  adjustments: MergeAdjustment[]
+}
+
+export type OrderStatus = 'Pending' | 'Confirmed' | 'Shipped' | 'Delivered' | 'Cancelled'
+
+export interface OrderSummary {
+  id: number
+  orderNumber: string
+  status: OrderStatus
+  /** Number of order lines. */
+  itemCount: number
+  total: number
+  createdAt: string
+}
+
+export interface OrderItem {
+  productVariantId: number
+  productName: string
+  colorName: string
+  sizeName: string
+  unitPrice: number
+  quantity: number
+  lineTotal: number
+}
+
+export interface OrderDetails {
+  id: number
+  orderNumber: string
+  status: OrderStatus
+  createdAt: string
+  updatedAt: string
+  shippingName: string
+  shippingPhone: string
+  city: string
+  addressLine: string
+  notes: string | null
+  items: OrderItem[]
+  subtotal: number
+  shippingFee: number
+  total: number
+  canCancel: boolean
+}
+
+export interface PlaceOrderInput {
+  shippingName: string
+  shippingPhone: string
+  city: string
+  addressLine: string
+  notes?: string
+}
+
+/** `details` of 409 `insufficientStock`. */
+export interface InsufficientStockDetails {
+  variantId: number
+  maxQuantity: number
+}
+
+/** `details` of 409 `cartChanged`. */
+export interface CartChangedDetails {
+  items: { itemId: number; variantId: number; status: CartLineStatus; maxQuantity: number }[]
+}
+
 export interface ApiErrorBody {
   code: string
   message: string

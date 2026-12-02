@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { ProductView } from '@/components/product/product-view'
+import { clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
 import { classicTShirt, productDetails } from '../../fixtures/catalog'
 
 function mainImageSrc() {
@@ -68,14 +69,47 @@ describe('ProductView with classic-cotton-t-shirt (AC5)', () => {
     expect(quantity()).toHaveTextContent('1')
   })
 
-  it('reserves the add-to-cart area and renders the server details', () => {
-    const { container } = render(
+  it('renders the server details and no add-to-cart without a cart mode', () => {
+    render(
       <ProductView product={classicTShirt}>
         <h1>Classic Cotton T-Shirt</h1>
       </ProductView>,
     )
-    expect(container.querySelector('[data-slot="add-to-cart"]')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Classic Cotton T-Shirt' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add to cart' })).not.toBeInTheDocument()
+  })
+})
+
+describe('ProductView add to cart (006)', () => {
+  const addButton = () => screen.getByRole('button', { name: 'Add to cart' })
+
+  beforeEach(() => {
+    localStorage.clear()
+    clearGuestCart()
+  })
+
+  it('enables "Add to cart" only after an in-stock size is chosen', async () => {
+    render(<ProductView product={classicTShirt} cartMode="guest" />)
+    expect(addButton()).toBeDisabled()
+    await userEvent.click(within(sizeGroup()).getByRole('radio', { name: 'S' }))
+    expect(addButton()).toBeEnabled()
+  })
+
+  it('adds the chosen variant and quantity to the guest cart', async () => {
+    render(<ProductView product={classicTShirt} cartMode="guest" />)
+    await userEvent.click(within(sizeGroup()).getByRole('radio', { name: 'S' }))
+    await userEvent.click(increase())
+    await userEvent.click(addButton())
+    expect(readGuestCart()).toEqual([{ variantId: 101, slug: 'classic-cotton-t-shirt', quantity: 2 }])
+  })
+
+  it('starts without the previous message after the size changes', async () => {
+    render(<ProductView product={classicTShirt} cartMode="guest" />)
+    await userEvent.click(within(sizeGroup()).getByRole('radio', { name: 'S' }))
+    await userEvent.click(addButton())
+    expect(screen.getByText('Added to your cart.')).toBeInTheDocument()
+    await userEvent.click(within(sizeGroup()).getByRole('radio', { name: 'L' }))
+    expect(screen.queryByText('Added to your cart.')).not.toBeInTheDocument()
   })
 })
 

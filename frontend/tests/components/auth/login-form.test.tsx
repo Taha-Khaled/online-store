@@ -3,12 +3,17 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoginForm } from '@/components/auth/login-form'
 import { loginAction } from '@/lib/auth/actions'
+import { addToGuestCart, clearGuestCart } from '@/lib/cart/guest-cart-store'
 
 vi.mock('@/lib/auth/actions', () => ({ loginAction: vi.fn() }))
 
 const action = vi.mocked(loginAction)
 
-beforeEach(() => action.mockReset())
+beforeEach(() => {
+  action.mockReset()
+  localStorage.clear()
+  clearGuestCart()
+})
 
 async function fillAndSubmit(email: string, password: string) {
   if (email) await userEvent.type(screen.getByLabelText('Email'), email)
@@ -31,8 +36,23 @@ describe('LoginForm', () => {
     action.mockResolvedValue(undefined as never)
     render(<LoginForm returnUrl="/account" />)
     await fillAndSubmit('customer@store.local', 'secret123')
-    expect(action).toHaveBeenCalledWith({ email: 'customer@store.local', password: 'secret123', returnUrl: '/account' })
+    expect(action).toHaveBeenCalledWith({
+      email: 'customer@store.local',
+      password: 'secret123',
+      returnUrl: '/account',
+      guestCart: [],
+    })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('sends the guest cart along so it can be merged (006 FR-019)', async () => {
+    addToGuestCart({ variantId: 902, slug: 'basic-ribbed-top', quantity: 2 }, 5)
+    action.mockResolvedValue(undefined as never)
+    render(<LoginForm returnUrl="/checkout" />)
+    await fillAndSubmit('customer@store.local', 'secret123')
+    expect(action).toHaveBeenCalledWith(
+      expect.objectContaining({ returnUrl: '/checkout', guestCart: [{ variantId: 902, slug: 'basic-ribbed-top', quantity: 2 }] }),
+    )
   })
 
   it('shows the generic login error from the server (AC8)', async () => {

@@ -23,6 +23,41 @@ describe('decideRoute (research R6 table)', () => {
     })
   })
 
+  describe('/checkout (006)', () => {
+    it('sends a visitor to login and back to /checkout, keeping the query', () => {
+      expect(decideRoute('/checkout', '', null)).toEqual(redirect('/login?returnUrl=%2Fcheckout'))
+      expect(decideRoute('/checkout', '?step=1', null)).toEqual(redirect('/login?returnUrl=%2Fcheckout%3Fstep%3D1'))
+    })
+
+    it('lets a customer in', () => {
+      expect(decideRoute('/checkout', '', 'Customer')).toEqual(next)
+    })
+
+    it('sends an admin to /admin', () => {
+      expect(decideRoute('/checkout', '', 'Admin')).toEqual(redirect('/admin'))
+    })
+  })
+
+  describe('/cart (006)', () => {
+    it.each([null, 'Customer'] as const)('lets %s open the cart', (role) => {
+      expect(decideRoute('/cart', '?notice=empty', role)).toEqual(next)
+    })
+
+    it('sends an admin to /admin', () => {
+      expect(decideRoute('/cart', '', 'Admin')).toEqual(redirect('/admin'))
+    })
+  })
+
+  describe('/account/orders (006)', () => {
+    it('follows the /account rule', () => {
+      expect(decideRoute('/account/orders/9', '?placed=1', null)).toEqual(
+        redirect('/login?returnUrl=%2Faccount%2Forders%2F9%3Fplaced%3D1'),
+      )
+      expect(decideRoute('/account/orders', '', 'Customer')).toEqual(next)
+      expect(decideRoute('/account/orders/9', '', 'Admin')).toEqual(redirect('/admin'))
+    })
+  })
+
   describe('/admin and below', () => {
     it('sends a visitor to login', () => {
       expect(decideRoute('/admin', '', null)).toEqual(redirect('/login?returnUrl=%2Fadmin'))
@@ -69,6 +104,8 @@ describe('decideRoute (research R6 table)', () => {
       ['/products', 'Customer'],
       ['/products/classic-cotton-t-shirt', 'Admin'],
       ['/accounting', null],
+      ['/cartx', 'Admin'],
+      ['/checkouts', null],
       ['/administrator', 'Customer'],
       ['/auth/session-ended', 'Customer'],
       ['/not-allowed', null],

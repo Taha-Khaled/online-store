@@ -1,5 +1,4 @@
 import { http, HttpResponse } from 'msw'
-import { TEST_API_BASE_URL } from '../helpers/env'
 import { authResponse, customerUser } from '../fixtures/auth'
 import {
   categories,
@@ -9,26 +8,10 @@ import {
   productDetails,
   productSummaries,
 } from '../fixtures/catalog'
+import { api, apiError, count } from './common'
+import { shoppingHandlers } from './shopping'
 
-const api = (path: string) => `${TEST_API_BASE_URL}${path}`
-
-const callCounts = new Map<string, number>()
-
-/** Number of requests the default handler for `route` (e.g. 'POST /api/auth/refresh') received. */
-export function callCount(route: string) {
-  return callCounts.get(route) ?? 0
-}
-
-export function resetCallCounts() {
-  callCounts.clear()
-}
-
-function count(route: string) {
-  callCounts.set(route, callCount(route) + 1)
-}
-
-export const apiError = (status: number, code: string, message: string, errors?: Record<string, string[]>) =>
-  HttpResponse.json({ code, message, ...(errors ? { errors } : {}) }, { status })
+export { apiError, callCount, resetCallCounts } from './common'
 
 function listProducts(url: URL) {
   const search = url.searchParams.get('search')?.trim().toLowerCase()
@@ -107,4 +90,6 @@ export const handlers = [
     }
     return HttpResponse.json(customerUser)
   }),
+
+  ...shoppingHandlers,
 ]
