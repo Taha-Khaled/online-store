@@ -48,12 +48,13 @@ describe('OrderDetails (FR-030)', () => {
     expect(screen.getByText('Confirmed')).toBeInTheDocument()
   })
 
-  it('renders the actions it is given', () => {
-    render(
-      <OrderDetails order={pendingOrder}>
-        <button type="button">Cancel order</button>
-      </OrderDetails>,
-    )
+  it('offers cancelling a Pending order (AC 9)', () => {
+    render(<OrderDetails order={pendingOrder} />)
     expect(screen.getByRole('button', { name: 'Cancel order' })).toBeInTheDocument()
+  })
+
+  it.each(['Confirmed', 'Shipped', 'Delivered', 'Cancelled'] as const)('offers no cancel for a %s order (AC 9)', (status) => {
+    render(<OrderDetails order={{ ...confirmedOrder, status, canCancel: false }} />)
+    expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument()
   })
 })

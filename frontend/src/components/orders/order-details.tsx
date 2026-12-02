@@ -1,21 +1,19 @@
-import type { ReactNode } from 'react'
 import { CartSummary } from '@/components/cart/cart-summary'
 import type { OrderDetails as Order } from '@/lib/api/types'
 import { formatCairoDate } from '@/lib/format/date'
 import { formatMoney } from '@/lib/format/money'
+import { CancelOrderButton } from './cancel-order-button'
 import { OrderStatusBadge } from './order-status-badge'
 
 interface OrderDetailsProps {
   order: Order
-  /** Actions on the order (cancel, US4). */
-  children?: ReactNode
 }
 
 /**
  * One order as the API stored it (spec FR-030): items and prices are the snapshot taken at checkout,
  * never today's catalog (constitution V). Dates in Cairo time.
  */
-export function OrderDetails({ order, children }: Readonly<OrderDetailsProps>) {
+export function OrderDetails({ order }: Readonly<OrderDetailsProps>) {
   return (
     <article className="flex flex-col gap-6" aria-labelledby="order-heading">
       <header className="flex flex-wrap items-center gap-3">
@@ -34,7 +32,7 @@ export function OrderDetails({ order, children }: Readonly<OrderDetailsProps>) {
         <dd>Cash on delivery</dd>
       </dl>
 
-      {children}
+      <CancelOrderButton orderId={order.id} orderNumber={order.orderNumber} canCancel={order.canCancel} />
 
       <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
         <section aria-labelledby="order-items" className="flex flex-col gap-3">
