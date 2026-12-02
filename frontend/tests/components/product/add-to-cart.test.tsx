@@ -83,7 +83,8 @@ describe('AddToCart for a customer', () => {
     expect(addButton()).toBeDisabled()
     finish({ ok: true })
     expect(await screen.findByText('Added to your cart.')).toBeInTheDocument()
-    expect(addButton()).toBeEnabled()
+    // The message and the end of the pending state may land in separate renders.
+    await vi.waitFor(() => expect(addButton()).toBeEnabled())
   })
 })
 
