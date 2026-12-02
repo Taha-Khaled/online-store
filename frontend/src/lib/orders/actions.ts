@@ -1,0 +1,98 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect, unstable_rethrow } from 'next/navigation'
+import { getCart } from '@/lib/api/cart'
+import { friendlyMessage } from '@/lib/api/error-messages'
+import { type ApiError, isApiError } from '@/lib/api/errors'
+import { placeOrder } from '@/lib/api/orders'
+import type { CartChangedDetails, CartItem, CartLineStatus, OrderDetails } from '@/lib/api/types'
+import { CHECKOUT_FIELDS, type CheckoutField, checkoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
+import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
+
+// Checkout (specs/006-frontend-shopping/contracts/server-actions.md "placeOrderAction"; research R9).
+// The order is created from the customer's server cart; the API checks stock and prevents double
+// orders (003 FR-016–FR-019). Every API result has one outcome here.
+
+export interface ChangedItem {
+  name: string
+  colorName: string | null
+  sizeName: string | null
+  status: CartLineStatus
+  /** What can still be bought of this item (0 when none). */
+  maxQuantity: number
+}
+
+export type PlaceOrderFailure =
+  | { ok: false; fieldErrors: FieldErrors<CheckoutField> }
+  | { ok: false; formError: string }
+  | { ok: false; changedItems: ChangedItem[] }
+
+const CHECKOUT_PATH = '/checkout'
+const UNKNOWN_ITEM = 'An item'
+
+function refreshLayout(): void {
+  revalidatePath('/', 'layout')
+}
+
+/** The cart lines, to name the items the API reports by line id; none if the cart cannot be read. */
+async function currentLines(): Promise<CartItem[]> {
+  try {
+    return (await getCart()).items
+  } catch (error) {
+    unstable_rethrow(error)
+    return []
+  }
+}
+
+async function changedItems(details: unknown): Promise<ChangedItem[]> {
+  const reported = (details as Partial<CartChangedDetails> | undefined)?.items ?? []
+  const lines = await currentLines()
+  return reported.map(({ itemId, status, maxQuantity }) => {
+    const line = lines.find((l) => l.itemId === itemId)
+    return {
+      name: line?.productName ?? UNKNOWN_ITEM,
+      colorName: line?.colorName ?? null,
+      sizeName: line?.sizeName ?? null,
+      status,
+      maxQuantity,
+    }
+  })
+}
+
+function validationFailure(error: ApiError): PlaceOrderFailure {
+  const fieldErrors = apiFieldErrors(error.fieldErrors, CHECKOUT_FIELDS)
+  if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
+  return { ok: false, formError: friendlyMessage(error.code) }
+}
+
+async function checkoutFailure(error: unknown): Promise<PlaceOrderFailure> {
+  if (!isApiError(error)) throw error
+  if (error.status === 401) redirect(`/auth/session-ended?returnUrl=${encodeURIComponent(CHECKOUT_PATH)}`)
+
+  if (error.code === 'cartEmpty') {
+    refreshLayout()
+    redirect('/cart?notice=empty')
+  }
+  if (error.code === 'cartChanged') return { ok: false, changedItems: await changedItems(error.details) }
+  if (error.code === 'validationFailed') return validationFailure(error)
+  // checkoutConflict → "Please try again."; anything else → the generic message.
+  return { ok: false, formError: friendlyMessage(error.code) }
+}
+
+/** Places the order and goes to its confirmation; on failure returns what the form should show. */
+export async function placeOrderAction(input: unknown): Promise<PlaceOrderFailure> {
+  const parsed = checkoutSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors<CheckoutField>(parsed.error) }
+
+  let order: OrderDetails
+  try {
+    order = await placeOrder(toPlaceOrderInput(parsed.data))
+  } catch (error) {
+    return checkoutFailure(error)
+  }
+
+  // The cart is now empty: the header count must follow (research R5).
+  refreshLayout()
+  redirect(`/account/orders/${order.id}?placed=1`)
+}

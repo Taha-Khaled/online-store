@@ -2,7 +2,6 @@
 
 import { cookies } from 'next/headers'
 import { redirect, unstable_rethrow } from 'next/navigation'
-import type { z } from 'zod'
 import { login, logout, register } from '@/lib/api/auth'
 import { mergeCart } from '@/lib/api/cart'
 import { getProduct } from '@/lib/api/catalog'
@@ -16,6 +15,7 @@ import {
   type RegisterField,
   registerSchema,
 } from '@/lib/validation/auth-schemas'
+import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
 import { clearSession, SESSION_COOKIES, writeSession } from './cookies'
 import { mergeCookie, type MergeNotice, type MergeOutcome } from './merge-cookie'
 import { landingPage, safeReturnUrl } from './return-url'
@@ -29,22 +29,6 @@ export interface ActionFailure<Field extends string> {
   fieldErrors?: Partial<Record<Field, string>>
 }
 
-type FieldErrors<Field extends string> = Partial<Record<Field, string>>
-
-function zodFieldErrors<Field extends string>(error: z.ZodError): FieldErrors<Field> {
-  const errors: Record<string, string> = {}
-  for (const issue of error.issues) errors[String(issue.path[0])] ??= issue.message
-  return errors as FieldErrors<Field>
-}
-
-/** The API's own field messages, for the fields this form has. */
-function apiFieldErrors<Field extends string>(source: Record<string, string>, fields: readonly Field[]): FieldErrors<Field> {
-  const errors: FieldErrors<Field> = {}
-  for (const field of fields) {
-    if (source[field]) errors[field] = source[field]
-  }
-  return errors
-}
 
 function readReturnUrl(input: unknown): string | undefined {
   const value = (input as { returnUrl?: unknown } | null)?.returnUrl
