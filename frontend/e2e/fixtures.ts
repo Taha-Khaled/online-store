@@ -87,6 +87,8 @@ export async function addToCart(page: Page, slug: string, color: string, size: s
   await page.getByRole('group', { name: 'Size' }).locator('label', { hasText: new RegExp(`^${size}$`) }).click()
   for (let i = 1; i < quantity; i++) await page.getByRole('button', { name: 'Increase quantity' }).click()
   await page.getByRole('button', { name: 'Add to cart' }).click()
+  // A customer's add is a Server Action: wait for it before the test navigates away.
+  await expect(page.getByText(/^Added to your cart\./)).toBeVisible()
 }
 
 /** The header's cart link; its accessible name carries the count ("Cart, 2 items"). */
