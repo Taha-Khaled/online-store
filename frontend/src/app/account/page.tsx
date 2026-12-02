@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { Button } from '@/components/ui/button'
 import { me } from '@/lib/api/auth'
 import { isApiError } from '@/lib/api/errors'
 import type { AuthUser } from '@/lib/api/types'
@@ -35,7 +37,9 @@ export default async function AccountPage() {
         <dt className="text-muted-foreground">Email</dt>
         <dd className="font-medium break-all">{user.email}</dd>
       </dl>
-      <p className="text-sm text-muted-foreground">Your orders will appear here.</p>
+      <Button asChild variant="outline" className="self-start">
+        <Link href="/account/orders">My orders</Link>
+      </Button>
     </section>
   )
 }
