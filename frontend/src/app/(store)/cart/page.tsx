@@ -4,35 +4,21 @@ import { CartNotice, parseCartNotice } from '@/components/cart/cart-notice'
 import { CustomerCartView } from '@/components/cart/customer-cart-view'
 import { EmptyCart } from '@/components/cart/empty-cart'
 import { GuestCartView } from '@/components/cart/guest-cart-view'
-import { getCart } from '@/lib/api/cart'
-import { isApiError } from '@/lib/api/errors'
-import type { Cart } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 import { fromServerCart } from '@/lib/cart/cart-view'
+import { loadCartForPage } from '@/lib/cart/load-cart'
 import { getConfig } from '@/lib/config'
 import { firstParam } from '@/lib/search-params'
 
 export const metadata: Metadata = { title: 'Your cart' }
 
-const RETURN_HERE = encodeURIComponent('/cart')
-
 interface CartPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-/** A 401 means the session is no longer valid: clear it first, then log in and come back. */
-async function loadCart(): Promise<Cart> {
-  try {
-    return await getCart()
-  } catch (error) {
-    if (isApiError(error) && error.status === 401) redirect(`/auth/session-ended?returnUrl=${RETURN_HERE}`)
-    throw error
-  }
-}
-
 /** The customer's server cart; never the browser's guest cart (spec FR-002). */
 async function customerCart() {
-  const cart = fromServerCart(await loadCart(), getConfig().imagesBaseUrl)
+  const cart = fromServerCart(await loadCartForPage('/cart'), getConfig().imagesBaseUrl)
   if (cart.lines.length === 0) return <EmptyCart />
   return <CustomerCartView cart={cart} />
 }
