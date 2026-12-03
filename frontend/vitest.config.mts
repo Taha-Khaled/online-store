@@ -19,7 +19,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/components/ui/**', 'src/**/*.config.*', 'src/lib/api/types.ts'],
+      exclude: ['src/components/ui/**', 'src/**/*.config.*', 'src/lib/api/types.ts', 'src/lib/api/admin/types.ts'],
       reporter: ['text', 'html'],
       thresholds: { lines: 80, branches: 80 },
     },

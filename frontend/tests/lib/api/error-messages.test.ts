@@ -26,6 +26,21 @@ describe('friendlyMessage', () => {
     expect(friendlyMessage(code)).toBe(message)
   })
 
+  it.each([
+    ['slugAlreadyExists', 'This slug is already in use.'],
+    ['productNotReady', 'Add at least one variant and one image before activating.'],
+    ['variantAlreadyExists', 'This product already has that color and size.'],
+    ['stockChanged', 'The stock changed since you opened this page.'],
+    ['variantInUse', "This variant has been ordered, so it can't be deleted."],
+    ['invalidImage', 'This file is not a JPEG, PNG or WebP image.'],
+    ['imageNotFound', 'This image no longer exists.'],
+    ['imageConflict', 'Please try again.'],
+    ['categoryInUse', "This category still has products or subcategories, so it can't be deleted."],
+    ['invalidStatusTransition', 'This order changed since you opened it.'],
+  ])('has an admin message for %s', (code, message) => {
+    expect(friendlyMessage(code)).toBe(message)
+  })
+
   it.each(['internalError', 'unexpected', 'somethingNew'])('falls back to the generic message for %s', (code) => {
     expect(friendlyMessage(code)).toBe(GENERIC_ERROR_MESSAGE)
   })
