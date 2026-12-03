@@ -18,7 +18,7 @@ describe('admin page (placeholder)', () => {
     writeSession(jar, authResponse(adminUser))
     render(await AdminPage())
     expect(metadata.title).toBe('Admin')
-    expect(screen.getByRole('heading', { name: 'Admin area' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(screen.getByText(/Welcome, Store Admin\./)).toBeInTheDocument()
   })
 

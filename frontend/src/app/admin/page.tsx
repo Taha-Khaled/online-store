@@ -15,7 +15,7 @@ export default async function AdminPage() {
 
   return (
     <section className="mx-auto flex max-w-lg flex-col gap-3 py-6">
-      <h1 className="text-2xl font-semibold">Admin area</h1>
+      <h1 className="text-2xl font-semibold">Dashboard</h1>
       <p className="text-muted-foreground">Welcome, {session.user.fullName}. The admin tools are coming soon.</p>
     </section>
   )
