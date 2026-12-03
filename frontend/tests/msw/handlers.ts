@@ -9,6 +9,7 @@ import {
   productSummaries,
 } from '../fixtures/catalog'
 import { api, apiError, count } from './common'
+import { adminHandlers } from './admin'
 import { shoppingHandlers } from './shopping'
 
 export { apiError, callCount, resetCallCounts } from './common'
@@ -92,4 +93,5 @@ export const handlers = [
   }),
 
   ...shoppingHandlers,
+  ...adminHandlers,
 ]
