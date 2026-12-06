@@ -89,12 +89,16 @@ test('changing the range updates the address; a reversed range is explained and 
   await expect(page).toHaveURL(`/admin?from=${weekAgo}&to=${today}`)
 })
 
-test('a low-stock variant links to the product list searched by its SKU', async ({ page }) => {
+test('a low-stock variant links to the product list showing only its product', async ({ page }) => {
   await openAsAdmin(page, '/admin')
   const lowStock = page.getByRole('region', { name: 'Low stock' })
   // Seeded low stock includes Classic Cotton T-Shirt Black/M (stock 1).
-  const link = lowStock.getByRole('link', { name: /Classic Cotton T-Shirt.*Black \/ M/ })
-  await expect(link).toHaveAttribute('href', /^\/admin\/products\?search=[A-Z0-9-]+$/)
+  await lowStock.getByRole('link', { name: /Classic Cotton T-Shirt.*Black \/ M/ }).click()
+  await expect(page).toHaveURL('/admin/products?search=MTS-001-BLK-M')
+  const rows = page.getByRole('table', { name: 'Products' }).locator('tbody tr')
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first().getByRole('link')).toHaveText('Classic Cotton T-Shirt')
+  await expect(rows.first()).toContainText('Low stock')
 })
 
 test('a customer opening an admin page sees "not allowed" (AC 2)', async ({ page }) => {
