@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { AdminProductListQuery } from '@/lib/admin/products/list-query'
 import type { AdminProductSort, Lookups } from '@/lib/api/admin/types'
+import { ChildCategoryOptions } from './child-category-options'
 
 const SORT_LABELS: Record<AdminProductSort, string> = {
   newest: 'Newest',
@@ -44,15 +45,7 @@ export function ProductFilters({ query, categories }: Readonly<ProductFiltersPro
         <Label htmlFor="filter-category">Category</Label>
         <NativeSelect id="filter-category" name="categoryId" defaultValue={query.categoryId?.toString() ?? ''}>
           <option value="">All categories</option>
-          {categories.map((top) => (
-            <optgroup key={top.id} label={top.name}>
-              {top.children.map((child) => (
-                <option key={child.id} value={child.id}>
-                  {child.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
+          <ChildCategoryOptions categories={categories} />
         </NativeSelect>
       </div>
       {FLAGS.map((flag) => (
