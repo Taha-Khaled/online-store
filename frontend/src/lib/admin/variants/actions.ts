@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { type AdminActionResult, CHECK_FIELDS_MESSAGE, type CodeMessages, invalidInput } from '@/lib/admin/action-result'
 import { apiFailure } from '@/lib/admin/api-failure'
+import { parseId } from '@/lib/admin/id'
 import { getAdminProduct } from '@/lib/api/admin/products'
 import type { StockChangedDetails } from '@/lib/api/admin/types'
 import { addVariant, deleteVariant, updateVariantStock } from '@/lib/api/admin/variants'
@@ -12,7 +13,8 @@ import { isApiError } from '@/lib/api/errors'
 import { NEW_VARIANT_FIELDS, newVariantSchema, stockEditSchema } from './schema'
 
 // Variants and stock (specs/007-frontend-admin/contracts/server-actions.md "Variants"; research R7,
-// R8). Each input also carries the product id: it names the page to come back to after a 401.
+// R8). Each input also carries the product id: it names the page to come back to after a 401, so it
+// must pass the same id rule as the address (`parseId`) before it is put in that path.
 
 const PRODUCT_GONE_MESSAGE = 'This product no longer exists.'
 const VARIANT_GONE_MESSAGE = 'This variant no longer exists.'
@@ -34,7 +36,8 @@ const DELETE_MESSAGES: CodeMessages = {
   productNotFound: PRODUCT_GONE_MESSAGE,
 }
 
-const productIdSchema = z.object({ productId: z.number().int().min(1).max(2_147_483_647) })
+const isUrlId = (id: number) => parseId(String(id)) === id
+const productIdSchema = z.object({ productId: z.number().refine(isUrlId) })
 const addSchema = newVariantSchema.extend(productIdSchema.shape)
 const stockInputSchema = stockEditSchema.extend(productIdSchema.shape)
 const deleteSchema = stockEditSchema.pick({ variantId: true }).extend(productIdSchema.shape)

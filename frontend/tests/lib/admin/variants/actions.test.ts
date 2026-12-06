@@ -193,3 +193,28 @@ describe('deleteVariantAction', () => {
     )
   })
 })
+
+describe('product id used in the return path', () => {
+  const badIds = [0, -1, 1.5, 2_147_483_648, Number.NaN, Number.POSITIVE_INFINITY, 1e21, '1', '../orders']
+
+  it.each(badIds)('refuses the product id %j before any API call or redirect', async (productId) => {
+    server.use(
+      http.post(`${API}/api/admin/products/:id/variants`, unauthorized),
+      http.put(`${API}/api/admin/variants/:id`, unauthorized),
+      http.get(`${API}/api/admin/products/:id`, unauthorized),
+    )
+    await expect(addVariantAction({ productId, colorId: 2, sizeId: 3, stock: 1 })).resolves.toMatchObject({ ok: false })
+    await expect(updateStockAction({ productId, variantId: 11, stock: 5, version: 'v1' })).resolves.toMatchObject({ ok: false })
+    await expect(deleteVariantAction({ productId, variantId: 11 })).resolves.toEqual({ ok: false, message: GENERIC_ERROR_MESSAGE })
+    expect(callCount('POST /api/admin/products/:id/variants')).toBe(0)
+    expect(callCount('PUT /api/admin/variants/:id')).toBe(0)
+    expect(callCount('GET /api/admin/products/:id')).toBe(0)
+  })
+
+  it('accepts the largest id the API can hold', async () => {
+    server.use(http.put(`${API}/api/admin/variants/:id`, unauthorized))
+    await expect(redirectTarget(updateStockAction({ productId: 2_147_483_647, variantId: 11, stock: 5, version: 'v1' }))).resolves.toBe(
+      '/auth/session-ended?returnUrl=%2Fadmin%2Fproducts%2F2147483647',
+    )
+  })
+})
