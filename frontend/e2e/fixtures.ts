@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from 'node:zlib'
 import { type APIRequestContext, test as base, expect, type Page, request } from '@playwright/test'
 
 export const API_ORIGIN = 'http://localhost:5103'
@@ -117,6 +118,20 @@ interface AdminVariant {
   version: string
 }
 
+export interface AdminImageInfo {
+  id: number
+  url: string
+  colorName: string | null
+  displayOrder: number
+  isMain: boolean
+}
+
+export interface AdminProductInfo {
+  slug: string
+  isActive: boolean
+  images: AdminImageInfo[]
+}
+
 type OrderStatus = 'Pending' | 'Confirmed' | 'Shipped' | 'Delivered' | 'Cancelled'
 
 export interface DashboardFigures {
@@ -157,6 +172,13 @@ export class AdminApi {
     const variant = (await this.variants(product.id)).find((v) => v.colorName === colorName && v.sizeName === sizeName)
     if (!variant) throw new Error(`Variant ${productName} ${colorName}/${sizeName} not found.`)
     return { productId: product.id, variantId: variant.id }
+  }
+
+  /** A product's slug, status and images, read straight from the API. */
+  async product(productId: number): Promise<AdminProductInfo> {
+    const response = await this.api.get(`/api/admin/products/${productId}`)
+    expect(response.ok(), 'admin product details').toBe(true)
+    return (await response.json()) as AdminProductInfo
   }
 
   async setVariantStock(productId: number, variantId: number, stock: number) {
@@ -213,6 +235,31 @@ export function adminApi(): Promise<AdminApi> {
 
 // --- Admin specs (specs/007-frontend-admin research R14) ---
 
+/** Logs in as the seeded admin, then opens `path`. */
+export async function openAsAdmin(page: Page, path: string) {
+  await loginAs(page, 'admin')
+  await expect(page).toHaveURL('/admin')
+  await page.goto(path)
+}
+
+/** Fills the product form with a test product in the seeded Men → T-Shirts. */
+export async function fillProduct(page: Page, name: string, slug = '') {
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByLabel('Slug (optional)').fill(slug)
+  await page.getByLabel('Description').fill('Made by an end-to-end test.')
+  await page.getByLabel('Price (EGP)').fill('199.99')
+  await page.getByLabel('Category').selectOption({ label: 'T-Shirts' })
+}
+
+/** Creates an inactive test product through the form; returns its id from the edit page's address. */
+export async function createProduct(page: Page, name: string): Promise<number> {
+  await page.goto('/admin/products/new')
+  await fillProduct(page, name)
+  await page.getByRole('button', { name: 'Create product' }).click()
+  await expect(page).toHaveURL(/\/admin\/products\/\d+$/)
+  return Number(new URL(page.url()).pathname.split('/').at(-1))
+}
+
 /** A name no other test or run uses, e.g. "E2E Tee 1764750000000-k3j9a". */
 export function uniqueName(area: string): string {
   return `E2E ${area} ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -224,11 +271,39 @@ interface TestFile {
   buffer: Buffer
 }
 
-const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+const PNG_SIDE = 32
 
-/** A valid 1×1 PNG, built in memory (nothing large is committed). */
+function pngChunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(body))
+  return Buffer.concat([length, body, crc])
+}
+
+/**
+ * A valid 32×32 RGB PNG with a colour gradient, built in memory (nothing is committed). A 1×1
+ * grayscale pixel is valid too, but the store's image optimizer turns it into a WebP the browser
+ * can't draw, so a test image looks like a small real one.
+ */
 export function pngFile(name = 'e2e.png'): TestFile {
-  return { name, mimeType: 'image/png', buffer: Buffer.from(ONE_PIXEL_PNG, 'base64') }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(PNG_SIDE, 0)
+  header.writeUInt32BE(PNG_SIDE, 4)
+  header.set([8, 2, 0, 0, 0], 8) // 8-bit RGB, no interlace
+  const rows: number[] = []
+  for (let y = 0; y < PNG_SIDE; y++) {
+    rows.push(0) // filter: none
+    for (let x = 0; x < PNG_SIDE; x++) rows.push(x * 8, y * 8, 128)
+  }
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(Buffer.from(rows))),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ])
+  return { name, mimeType: 'image/png', buffer: png }
 }
 
 /** Text with an image name and type: only the API's content check can catch it. */

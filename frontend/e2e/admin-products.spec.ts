@@ -1,31 +1,8 @@
 import type { Page } from '@playwright/test'
-import { adminApi, adminTest as test, expect, loginAs, placeOrderAsNewCustomer, uniqueName } from './fixtures'
+import { adminApi, adminTest as test, createProduct, expect, fillProduct, openAsAdmin, placeOrderAsNewCustomer, uniqueName } from './fixtures'
 
 // 007 US2 against the real API (spec AC 3, AC 4 first half, AC 6, AC 7). Test products go only into
 // the seeded Men → T-Shirts and stay inactive; AC 6 restores the seeded stock it changes.
-
-async function openAsAdmin(page: Page, path: string) {
-  await loginAs(page, 'admin')
-  await expect(page).toHaveURL('/admin')
-  await page.goto(path)
-}
-
-async function fillProduct(page: Page, name: string, slug = '') {
-  await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByLabel('Slug (optional)').fill(slug)
-  await page.getByLabel('Description').fill('Made by an end-to-end test.')
-  await page.getByLabel('Price (EGP)').fill('199.99')
-  await page.getByLabel('Category').selectOption({ label: 'T-Shirts' })
-}
-
-/** Creates an inactive test product through the form; returns its id from the edit page's address. */
-async function createProduct(page: Page, name: string): Promise<number> {
-  await page.goto('/admin/products/new')
-  await fillProduct(page, name)
-  await page.getByRole('button', { name: 'Create product' }).click()
-  await expect(page).toHaveURL(/\/admin\/products\/\d+$/)
-  return Number(new URL(page.url()).pathname.split('/').at(-1))
-}
 
 const productRows = (page: Page) => page.getByRole('table', { name: 'Products' }).locator('tbody tr')
 
