@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ImageGrid } from '@/components/admin/images/image-grid'
 import { ProductForm } from '@/components/admin/products/product-form'
 import { StatusPanel } from '@/components/admin/products/status-panel'
 import { VariantsTable } from '@/components/admin/variants/variants-table'
@@ -9,6 +10,8 @@ import { loadAdminPage } from '@/lib/admin/load'
 import { getLookups } from '@/lib/api/admin/lookups'
 import { getAdminProduct } from '@/lib/api/admin/products'
 import type { AdminProductDetails } from '@/lib/api/admin/types'
+import { getConfig } from '@/lib/config'
+import { imageAlt, imageSrc } from '@/lib/images'
 
 export const metadata: Metadata = { title: 'Edit product' }
 
@@ -25,7 +28,21 @@ const formValues = (product: AdminProductDetails) => ({
   isFeatured: product.isFeatured,
 })
 
-/** A product's details and status (spec US2); a malformed or unknown id is the 404 page. */
+/** The images with absolute URLs and alt text, for the client grid. */
+const gridImages = (product: AdminProductDetails, imagesBaseUrl: string) =>
+  product.images.map((image) => ({
+    ...image,
+    src: imageSrc(image.url, imagesBaseUrl),
+    alt: imageAlt(product.name, image.colorName ?? undefined),
+  }))
+
+/** The colors the product has variants in: the only colors an image can belong to. */
+function variantColors(product: AdminProductDetails) {
+  const colors = new Map(product.variants.map((variant) => [variant.colorId, variant.colorName]))
+  return [...colors].map(([id, name]) => ({ id, name }))
+}
+
+/** A product's details, status, variants and images (spec US2, US3); a malformed or unknown id is the 404 page. */
 export default async function EditProductPage({ params }: Readonly<EditProductPageProps>) {
   const { id: rawId } = await params
   const id = parseId(rawId)
@@ -53,6 +70,7 @@ export default async function EditProductPage({ params }: Readonly<EditProductPa
         <ProductForm categories={lookups.categories} product={{ id: product.id, values: formValues(product) }} />
       </section>
       <VariantsTable productId={product.id} variants={product.variants} colors={lookups.colors} sizes={lookups.sizes} />
+      <ImageGrid productId={product.id} images={gridImages(product, getConfig().imagesBaseUrl)} colors={variantColors(product)} />
     </section>
   )
 }
