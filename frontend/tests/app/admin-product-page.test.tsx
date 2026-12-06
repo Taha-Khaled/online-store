@@ -40,6 +40,9 @@ describe('edit product page (US2)', () => {
     expect(screen.getByLabelText('Category')).toHaveValue('4')
     expect(screen.getByLabelText('Featured')).toBeChecked()
     expect(screen.getByRole('button', { name: 'Save details' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Variants' })).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Stock for Black / L' })).toHaveValue(10)
+    expect(screen.getByRole('option', { name: 'Navy' })).toBeInTheDocument()
   })
 
   it.each(['abc', '0', '-1', '2147483648'])('shows 404 for the malformed id %j without calling the API', async (id) => {

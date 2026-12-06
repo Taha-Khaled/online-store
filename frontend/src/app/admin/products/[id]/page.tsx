@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ProductForm } from '@/components/admin/products/product-form'
 import { StatusPanel } from '@/components/admin/products/status-panel'
+import { VariantsTable } from '@/components/admin/variants/variants-table'
 import { parseId } from '@/lib/admin/id'
 import { loadAdminPage } from '@/lib/admin/load'
 import { getLookups } from '@/lib/api/admin/lookups'
@@ -51,6 +52,7 @@ export default async function EditProductPage({ params }: Readonly<EditProductPa
         </h2>
         <ProductForm categories={lookups.categories} product={{ id: product.id, values: formValues(product) }} />
       </section>
+      <VariantsTable productId={product.id} variants={product.variants} colors={lookups.colors} sizes={lookups.sizes} />
     </section>
   )
 }
