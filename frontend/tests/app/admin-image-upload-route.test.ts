@@ -48,14 +48,18 @@ function streamOf(...chunks: Uint8Array[]) {
 
 interface CallOptions {
   id?: string
-  headers?: Record<string, string>
+  /** `undefined` leaves the header out of the request entirely. */
+  headers?: Record<string, string | undefined>
   body?: ReadableStream<Uint8Array> | null
 }
+
+const present = (headers: Record<string, string | undefined>) =>
+  Object.fromEntries(Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== undefined))
 
 function call({ id = '1', headers = {}, body = null }: CallOptions) {
   const request = new NextRequest(`${STORE}/admin/products/${id}/images/upload`, {
     method: 'POST',
-    headers: { host: 'store.test', origin: STORE, ...headers },
+    headers: present({ host: 'store.test', origin: STORE, ...headers }),
     body,
     duplex: 'half',
   } as ConstructorParameters<typeof NextRequest>[1])
@@ -92,14 +96,20 @@ afterEach(() => {
 
 describe('POST /admin/products/{id}/images/upload — before the body is read', () => {
   it.each([
-    ['missing', {}],
+    ['absent from the request', { origin: undefined }],
+    ['empty', { origin: '' }],
     ['another site', { origin: 'https://evil.test' }],
     ['the same host on another port', { origin: 'http://store.test:8080' }],
     ['"null"', { origin: 'null' }],
   ])('refuses an Origin that is %s', async (_, headers) => {
-    const response = await upload(formOf([['file', png()]]), { headers: { origin: '', ...headers } })
+    const response = await upload(formOf([['file', png()]]), { headers })
     await expectReply(response, 403, { ok: false, message: 'This upload was refused.' })
     expect(callCount(UPLOAD_CALL)).toBe(0)
+  })
+
+  it('sends no Origin header at all in the absent case', () => {
+    const request = new NextRequest(STORE, { headers: present({ origin: undefined }) })
+    expect(request.headers.has('origin')).toBe(false)
   })
 
   it('compares the Origin with the forwarded host when a proxy sets one', async () => {
