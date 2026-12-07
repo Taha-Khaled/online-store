@@ -132,6 +132,13 @@ export interface AdminProductInfo {
   images: AdminImageInfo[]
 }
 
+interface LookupCategoryInfo {
+  id: number
+  name: string
+  slug: string
+  children: LookupCategoryInfo[]
+}
+
 type OrderStatus = 'Pending' | 'Confirmed' | 'Shipped' | 'Delivered' | 'Cancelled'
 
 export interface DashboardFigures {
@@ -204,6 +211,14 @@ export class AdminApi {
   async setProductActive(productId: number, active: boolean) {
     const response = await this.api.patch(`/api/admin/products/${productId}/status`, { data: { active } })
     expect(response.ok(), `admin product ${productId} status`).toBe(true)
+  }
+
+  /** A category's id and name by its slug, from the admin lookups; undefined when there is none. */
+  async categoryBySlug(slug: string): Promise<{ id: number; name: string } | undefined> {
+    const response = await this.api.get('/api/admin/lookups')
+    expect(response.ok(), 'admin lookups').toBe(true)
+    const { categories } = (await response.json()) as { categories: LookupCategoryInfo[] }
+    return categories.flatMap((top) => [top, ...top.children]).find((category) => category.slug === slug)
   }
 
   /** Deletes a category; one that is already gone counts as deleted. */
