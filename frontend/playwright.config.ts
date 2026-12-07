@@ -39,6 +39,9 @@ const storeEnv = {
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
+  // One worker: specs run one after another. The admin specs (007) depend on this: they change the
+  // catalog that browse.spec counts and clean up afterwards, so they must never run alongside it
+  // (e2e/fixtures.ts `adminTest` fails at once with more than one worker).
   workers: 1,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
