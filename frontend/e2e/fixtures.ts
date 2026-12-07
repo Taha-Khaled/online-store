@@ -227,6 +227,13 @@ export class AdminApi {
     expect(response.ok() || response.status() === 404, `admin delete category ${categoryId}`).toBe(true)
   }
 
+  /** An order's status, UTC creation time and total, read straight from the API. */
+  async order(orderId: number): Promise<{ status: OrderStatus; createdAt: string; total: number }> {
+    const response = await this.api.get(`/api/admin/orders/${orderId}`)
+    expect(response.ok(), `admin order ${orderId}`).toBe(true)
+    return (await response.json()) as { status: OrderStatus; createdAt: string; total: number }
+  }
+
   async changeOrderStatus(orderId: number, status: OrderStatus) {
     const response = await this.api.patch(`/api/admin/orders/${orderId}/status`, { data: { status } })
     expect(response.ok(), `admin order ${orderId} → ${status}`).toBe(true)
