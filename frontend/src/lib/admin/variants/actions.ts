@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { type AdminActionResult, CHECK_FIELDS_MESSAGE, type CodeMessages, invalidInput } from '@/lib/admin/action-result'
 import { apiFailure } from '@/lib/admin/api-failure'
-import { parseId } from '@/lib/admin/id'
+import { isUrlId } from '@/lib/admin/id'
 import { getAdminProduct } from '@/lib/api/admin/products'
 import type { StockChangedDetails } from '@/lib/api/admin/types'
 import { addVariant, deleteVariant, updateVariantStock } from '@/lib/api/admin/variants'
@@ -36,7 +36,6 @@ const DELETE_MESSAGES: CodeMessages = {
   productNotFound: PRODUCT_GONE_MESSAGE,
 }
 
-const isUrlId = (id: number) => parseId(String(id)) === id
 const productIdSchema = z.object({ productId: z.number().refine(isUrlId) })
 const addSchema = newVariantSchema.extend(productIdSchema.shape)
 const stockInputSchema = stockEditSchema.extend(productIdSchema.shape)

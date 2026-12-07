@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { type AdminActionResult, type CodeMessages, invalidInput } from '@/lib/admin/action-result'
 import { apiFailure } from '@/lib/admin/api-failure'
-import { parseId } from '@/lib/admin/id'
+import { isUrlId } from '@/lib/admin/id'
 import { deleteImage, updateImage } from '@/lib/api/admin/images'
 import { getAdminProduct } from '@/lib/api/admin/products'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
@@ -23,7 +23,6 @@ const IMAGE_MESSAGES: CodeMessages = {
   productNotFound: PRODUCT_GONE_MESSAGE,
 }
 
-const isUrlId = (id: number) => parseId(String(id)) === id
 const idsSchema = z.object({ productId: z.number().refine(isUrlId), imageId: z.number().refine(isUrlId) })
 const updateSchema = z.intersection(idsSchema, imageUpdateSchema)
 
