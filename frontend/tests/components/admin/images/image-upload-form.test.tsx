@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ImageUploadForm } from '@/components/admin/images/image-upload-form'
 import { MAX_IMAGE_BYTES } from '@/lib/admin/images/upload'
 import { navigateTo } from '@/lib/browser/navigate'
+import { ar } from '@/i18n/dictionaries/ar'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
@@ -149,5 +151,34 @@ describe('ImageUploadForm', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     finish(json({ ok: true }))
     expect(await screen.findByRole('button', { name: 'Upload image' })).toBeEnabled()
+  })
+})
+
+describe('ImageUploadForm in Arabic', () => {
+  const renderArabic = () =>
+    renderWithI18n(<ImageUploadForm productId={7} colors={[{ id: 1, name: 'Black' }]} onResult={onResult} />, 'ar')
+
+  it('labels the form in Arabic and checks the file in Arabic', async () => {
+    renderArabic()
+    expect(screen.getByRole('form', { name: 'ارفع صورة' })).toBeInTheDocument()
+    expect([...(screen.getByLabelText('اللون') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['من غير لون', 'Black'])
+    expect(screen.getByLabelText('خليها الأساسية')).not.toBeChecked()
+    await user().click(screen.getByRole('button', { name: 'ارفع الصورة' }))
+    expect(screen.getByLabelText('ملف الصورة')).toHaveAccessibleDescription(ar.admin.images.validation.chooseImage)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('reports an upload, or a failure, in Arabic', async () => {
+    fetchMock.mockResolvedValueOnce(json({ ok: true }))
+    renderArabic()
+    const u = user()
+    await u.upload(screen.getByLabelText('ملف الصورة'), png())
+    await u.click(screen.getByRole('button', { name: 'ارفع الصورة' }))
+    expect(onResult).toHaveBeenLastCalledWith({ kind: 'status', text: 'الصورة اترفعت.' })
+
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'))
+    await u.upload(screen.getByLabelText('ملف الصورة'), png())
+    await u.click(screen.getByRole('button', { name: 'ارفع الصورة' }))
+    expect(onResult).toHaveBeenLastCalledWith({ kind: 'alert', text: ar.errors.generic })
   })
 })

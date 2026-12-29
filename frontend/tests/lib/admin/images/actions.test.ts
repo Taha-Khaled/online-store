@@ -3,6 +3,7 @@ import { http } from 'msw'
 import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteImageAction, updateImageAction } from '@/lib/admin/images/actions'
+import { ar } from '@/i18n/dictionaries/ar'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminImage, adminProduct } from '../../../fixtures/admin'
@@ -124,5 +125,28 @@ describe('ids used in the API path and the return path', () => {
     await expect(deleteImageAction({ productId: 1, imageId: id })).resolves.toEqual({ ok: false, message: GENERIC_ERROR_MESSAGE })
     expect(callCount('PATCH /api/admin/images/:id')).toBe(0)
     expect(callCount('GET /api/admin/products/:id')).toBe(0)
+  })
+})
+
+describe('image actions in Arabic', () => {
+  const m = ar.admin.images
+
+  beforeEach(() => jar.set('locale', 'ar'))
+
+  it('explains update problems in Arabic', async () => {
+    expect(await updateImageAction({ productId: 1, imageId: 21, displayOrder: 0 })).toEqual({
+      ok: false,
+      message: ar.errors.validationFailed,
+      fieldErrors: { displayOrder: m.validation.orderRange },
+    })
+    expect(await updateImageAction({ productId: 1, imageId: 99, isMain: true })).toEqual({ ok: false, message: m.messages.imageGone })
+    server.use(http.patch(`${API}/api/admin/images/:id`, () => apiError(409, 'imageConflict', 'Changed.')))
+    expect(await updateImageAction({ productId: 1, imageId: 21, isMain: true })).toEqual({ ok: false, message: m.messages.tryAgain })
+  })
+
+  it('explains delete outcomes in Arabic', async () => {
+    expect(await deleteImageAction({ productId: 0, imageId: 21 })).toEqual({ ok: false, message: ar.errors.generic })
+    expect(await deleteImageAction({ productId: 99, imageId: 21 })).toEqual({ ok: false, message: ar.admin.products.messages.gone })
+    expect(await deleteImageAction({ productId: 1, imageId: 21 })).toEqual({ ok: true, notice: m.messages.lastImage })
   })
 })
