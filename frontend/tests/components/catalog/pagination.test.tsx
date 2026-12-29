@@ -2,11 +2,22 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Pagination } from '@/components/catalog/pagination'
 import { parseProductQuery } from '@/lib/catalog/product-query'
+import { renderWithI18n } from '../../helpers/i18n'
 
 describe('Pagination', () => {
   it('is hidden when everything fits on one page', () => {
     const { container } = render(<Pagination query={parseProductQuery({})} totalPages={1} />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('speaks Arabic, with arrows that turn for right-to-left', () => {
+    renderWithI18n(<Pagination query={parseProductQuery({ page: '2' })} totalPages={3} />, 'ar')
+    expect(screen.getByRole('navigation', { name: 'الصفحات' })).toBeInTheDocument()
+    expect(screen.getByText('صفحة 2 من 3')).toBeInTheDocument()
+    const previous = screen.getByRole('link', { name: 'الصفحة اللي قبل' })
+    expect(previous).toHaveTextContent('اللي قبله')
+    expect(previous.querySelector('svg')).toHaveClass('rtl:rotate-180')
+    expect(screen.getByRole('link', { name: 'الصفحة اللي بعد' }).querySelector('svg')).toHaveClass('rtl:rotate-180')
   })
 
   it('on the first page links only forward, keeping the filters', () => {

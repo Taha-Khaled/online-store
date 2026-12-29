@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ProductCard } from '@/components/catalog/product-card'
+import { formatMoney } from '@/lib/format/money'
 import { productSummaries } from '../../fixtures/catalog'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const tshirt = productSummaries[0]
 const NBSP = ' '
@@ -11,6 +13,14 @@ describe('ProductCard', () => {
     render(<ProductCard product={tshirt} />)
     expect(screen.getByRole('link')).toHaveAttribute('href', '/products/classic-cotton-t-shirt')
     expect(screen.getByRole('heading', { name: 'Classic Cotton T-Shirt' })).toBeInTheDocument()
+  })
+
+  it('shows the price, the stock badge and the colors in Arabic, keeping the name as entered', () => {
+    renderWithI18n(<ProductCard product={{ ...tshirt, inStock: false }} />, 'ar')
+    expect(screen.getByRole('heading', { name: 'Classic Cotton T-Shirt' }).firstElementChild?.tagName).toBe('BDI')
+    expect(screen.getByText(formatMoney(350, 'ar'), { normalizer: (text) => text })).toBeInTheDocument()
+    expect(screen.getByText('خلصان')).toHaveClass('start-2')
+    expect(screen.getByRole('list', { name: /^الألوان: / })).toBeInTheDocument()
   })
 
   it('shows the price in EGP', () => {

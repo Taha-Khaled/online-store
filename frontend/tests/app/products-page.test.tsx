@@ -1,12 +1,50 @@
 import { render, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
-import ProductsPage from '@/app/(store)/products/page'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ProductsPage, { generateMetadata } from '@/app/(store)/products/page'
 import { createCookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { apiError } from '../msw/handlers'
 import { server } from '../msw/server'
 
-vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
+let jar = createCookieJar()
+vi.mock('next/headers', () => ({ cookies: async () => jar }))
+
+beforeEach(() => {
+  jar = createCookieJar()
+})
+
+describe('products page in Arabic', () => {
+  beforeEach(() => jar.set('locale', 'ar'))
+
+  it('shows the heading, the Arabic plural count and the pagination in Arabic', async () => {
+    renderWithI18n(await ProductsPage({ searchParams: Promise.resolve({}) }), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'المنتجات' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('18 منتج')
+    expect(screen.getByText('صفحة 1 من 2')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'رتب حسب' })).toBeInTheDocument()
+  })
+
+  it('keeps the search term as typed inside the Arabic heading', async () => {
+    renderWithI18n(await ProductsPage({ searchParams: Promise.resolve({ search: 'tee' }) }), 'ar')
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveTextContent('نتايج البحث عن «tee»')
+    expect(within(heading).getByText('tee').tagName).toBe('BDI')
+  })
+
+  it('titles the page in Arabic', async () => {
+    expect(await generateMetadata()).toEqual({ title: 'المنتجات', description: 'اتفرج على اللبس والجزم حسب القسم واللون والمقاس والسعر.' })
+  })
+})
+
+describe('products page metadata', () => {
+  it('titles the page in English by default', async () => {
+    expect(await generateMetadata()).toEqual({
+      title: 'Products',
+      description: 'Browse clothes and shoes by category, color, size and price.',
+    })
+  })
+})
 vi.mock('next/navigation', async (importActual) => ({
   ...(await importActual<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn() }),

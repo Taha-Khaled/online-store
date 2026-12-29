@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FilterDrawer } from '@/components/catalog/filter-drawer'
 import { parseProductQuery } from '@/lib/catalog/product-query'
 import { filterOptions } from '../../fixtures/catalog'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
@@ -13,6 +14,14 @@ describe('FilterDrawer', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Filters' })
     expect(sidebar).toHaveClass('hidden', 'md:block')
     expect(within(sidebar).getByRole('group', { name: 'Colors' })).toBeInTheDocument()
+  })
+
+  it('opens the filters in Arabic, with the active count', async () => {
+    renderWithI18n(<FilterDrawer query={parseProductQuery({ color: 'Black', featured: 'true' })} options={filterOptions()} />, 'ar')
+    expect(screen.getByRole('complementary', { name: 'الفلاتر' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'الفلاتر (2)' }))
+    const dialog = screen.getByRole('dialog', { name: 'الفلاتر' })
+    expect(within(dialog).getByText('فلتر المنتجات حسب اللون والمقاس والسعر.')).toBeInTheDocument()
   })
 
   it('opens the same filters in a drawer on phones', async () => {
