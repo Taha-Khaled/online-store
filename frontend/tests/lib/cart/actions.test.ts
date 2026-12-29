@@ -71,6 +71,19 @@ describe('addToCartAction', () => {
     await expect(addToCartAction({ variantId: 1, quantity: 1 })).resolves.toEqual({ ok: false, message: ar.errors.insufficientStock })
   })
 
+  it('gives the total still available, or a sold-out size, in Arabic', async () => {
+    jar.set('locale', 'ar')
+    await expect(addToCartAction({ variantId: TSHIRT_BLACK_M, quantity: 2 })).resolves.toEqual({ ok: false, message: 'المتاح كله 1 بس.' })
+    await expect(addToCartAction({ variantId: TSHIRT_WHITE_L, quantity: 1 })).resolves.toEqual({ ok: false, message: 'المقاس ده خلص.' })
+  })
+
+  it('refuses invalid input with the Arabic generic message', async () => {
+    jar.set('locale', 'ar')
+    await expect(addToCartAction(null)).resolves.toEqual({ ok: false, message: ar.errors.generic })
+    await expect(updateCartItemAction({ itemId: 5, quantity: 0 })).resolves.toEqual({ ok: false, message: ar.errors.generic })
+    await expect(removeCartItemAction({ itemId: 0 })).resolves.toEqual({ ok: false, message: ar.errors.generic })
+  })
+
   it('maps other codes to the Arabic message, never the API text', async () => {
     jar.set('locale', 'ar')
     server.use(http.post(`${API}/api/cart/items`, () => apiError(409, 'cartFull', 'Cart is full (server text).')))

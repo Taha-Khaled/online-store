@@ -2,8 +2,10 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { CartLine } from '@/components/cart/cart-line'
+import { formatMoney } from '@/lib/format/money'
 import type { CartLineView } from '@/lib/cart/cart-view'
 import { lineView, unavailableLineView } from '../../fixtures/cart'
+import { renderWithI18n } from '../../helpers/i18n'
 
 function renderLine(line: CartLineView, handlers: { onQuantityChange?: (q: number) => void; onRemove?: () => void } = {}, pending = false) {
   return render(
@@ -77,5 +79,40 @@ describe('CartLine', () => {
   it('disables its controls while pending', () => {
     renderLine(lineView({ quantity: 2 }), editable(), true)
     for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled()
+  })
+})
+
+describe('CartLine in Arabic', () => {
+  const renderAr = (line: CartLineView, handlers: { onQuantityChange?: (q: number) => void; onRemove?: () => void } = {}) =>
+    renderWithI18n(
+      <ul>
+        <CartLine line={line} {...handlers} />
+      </ul>,
+      'ar',
+    )
+
+  it('labels the controls in Arabic, keeps the product name as entered and shows Arabic prices', () => {
+    renderAr(lineView({ quantity: 2, maxQuantity: 5 }), editable())
+    expect(screen.getByRole('group', { name: 'كمية Basic Ribbed Top' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'زود كمية Basic Ribbed Top' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'قلل كمية Basic Ribbed Top' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'حذف Basic Ribbed Top' })).toHaveTextContent('حذف')
+    expect(screen.getByText(formatMoney(300, 'ar'), { normalizer: (text) => text })).toBeInTheDocument()
+    expect(screen.getByText('Basic Ribbed Top').tagName).toBe('BDI')
+  })
+
+  it.each([
+    ['quantityReduced', 1, 'فاضل 1 بس — قلل الكمية.'],
+    ['outOfStock', 0, 'المنتج ده خلص.'],
+    ['unavailable', 0, 'المنتج ده مبقاش متاح.'],
+  ] as const)('explains a %s line in Arabic', (status, maxQuantity, message) => {
+    renderAr(lineView({ status, quantity: 3, maxQuantity }), editable())
+    expect(screen.getByText(message)).toBeInTheDocument()
+  })
+
+  it('names an unavailable item and the read-only quantity in Arabic', () => {
+    renderAr(unavailableLineView())
+    expect(screen.getByText('منتج مش متاح')).toBeInTheDocument()
+    expect(screen.getByText(/^الكمية: /)).toBeInTheDocument()
   })
 })

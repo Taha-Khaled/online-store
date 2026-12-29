@@ -6,6 +6,7 @@ import { GuestCartView } from '@/components/cart/guest-cart-view'
 import { addToGuestCart, clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
 import { RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../../fixtures/cart'
 import { createCookieJar } from '../../helpers/cookie-jar'
+import { renderWithI18n } from '../../helpers/i18n'
 import { server } from '../../msw/server'
 
 vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
@@ -87,5 +88,27 @@ describe('GuestCartView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear cart' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Clear cart' }))
     expect(readGuestCart()).toEqual([])
+  })
+})
+
+describe('GuestCartView in Arabic', () => {
+  it('shows an empty cart in Arabic', () => {
+    renderWithI18n(<GuestCartView />, 'ar')
+    expect(screen.getByText('السلة فاضية لسه.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'كمل تسوق' })).toHaveAttribute('href', '/products')
+  })
+
+  it('sends a visitor to log in before checkout, in Arabic', async () => {
+    addToGuestCart(TOP, 5)
+    renderWithI18n(<GuestCartView />, 'ar')
+    expect(await screen.findByRole('link', { name: 'سجل دخول عشان تكمل الطلب' })).toHaveAttribute('href', '/login?returnUrl=%2Fcheckout')
+    expect(screen.getByRole('region', { name: 'ملخص الطلب' })).toBeInTheDocument()
+  })
+
+  it('says in Arabic when the cart cannot be loaded', async () => {
+    server.use(http.get('http://api.test/api/products/:slug', () => HttpResponse.json({}, { status: 500 })))
+    addToGuestCart(TOP, 5)
+    renderWithI18n(<GuestCartView />, 'ar')
+    expect(await screen.findByRole('alert')).toHaveTextContent('معرفناش نحمل سلتك. جرب تاني، أو فضيها وابدأ من الأول.')
   })
 })

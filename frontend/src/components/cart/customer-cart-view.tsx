@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import { type ActionResult, clearCartAction, removeCartItemAction, updateCartItemAction } from '@/lib/cart/actions'
 import type { CartLineView, CartView } from '@/lib/cart/cart-view'
 import { CartLines } from './cart-lines'
@@ -12,19 +13,20 @@ import { ClearCartButton } from './clear-cart-button'
 const CLEAR_KEY = 'clear'
 
 function CheckoutAction({ canCheckout }: Readonly<{ canCheckout: boolean }>) {
+  const { cart } = useT()
   if (canCheckout) {
     return (
       <Button asChild size="lg" className="h-11">
-        <Link href="/checkout">Checkout</Link>
+        <Link href="/checkout">{cart.checkout}</Link>
       </Button>
     )
   }
   return (
     <>
       <Button size="lg" className="h-11" disabled>
-        Checkout
+        {cart.checkout}
       </Button>
-      <p className="text-sm text-muted-foreground">Update or remove the items marked above to check out.</p>
+      <p className="text-sm text-muted-foreground">{cart.fixItems}</p>
     </>
   )
 }
