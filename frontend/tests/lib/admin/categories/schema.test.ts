@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { categoryCreateSchema, categoryRenameSchema } from '@/lib/admin/categories/schema'
 import { zodFieldErrors } from '@/lib/validation/field-errors'
+import { ar } from '@/i18n/dictionaries/ar'
+import { createCategoryCreateSchema, createCategoryRenameSchema } from '@/lib/admin/categories/schema'
 
 const errors = (result: { success: boolean; error?: Parameters<typeof zodFieldErrors>[0] }) => (result.success ? {} : zodFieldErrors(result.error!))
 
@@ -33,5 +35,15 @@ describe('categoryRenameSchema (data-model.md "Form models" Category rename)', (
   it('uses the same name rules', () => {
     expect(categoryRenameSchema.parse({ name: ' Hoodies & Sweatshirts ' })).toEqual({ name: 'Hoodies & Sweatshirts' })
     expect(errors(categoryRenameSchema.safeParse({ name: '--' }))).toEqual({ name: 'The name needs at least one letter or digit.' })
+  })
+})
+
+describe('category schemas in Arabic', () => {
+  const m = ar.admin.categories.validation
+
+  it('explains every rule in Arabic', () => {
+    expect(errors(createCategoryCreateSchema(m).safeParse({ name: '', parentId: -1 }))).toEqual({ name: m.nameRequired, parentId: m.parentRequired })
+    expect(errors(createCategoryRenameSchema(m).safeParse({ name: 'x'.repeat(101) }))).toEqual({ name: m.nameMax })
+    expect(errors(createCategoryRenameSchema(m).safeParse({ name: '!!' }))).toEqual({ name: m.nameNeedsLetter })
   })
 })

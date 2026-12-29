@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type FormEvent, useRef, useState, useTransition } from 'react'
+import { type FormEvent, useMemo, useRef, useState, useTransition } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import { FormError } from '@/components/auth/action-failure'
@@ -10,8 +10,11 @@ import { NativeSelect } from '@/components/admin/native-select'
 import { Notice } from '@/components/admin/notice'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { useT } from '@/i18n/client'
+import type { adminEn } from '@/i18n/dictionaries/admin-en'
+import { interpolateNodes } from '@/i18n/format'
 import { createCategoryAction } from '@/lib/admin/categories/actions'
-import { type CategoryCreateValues, categoryCreateSchema } from '@/lib/admin/categories/schema'
+import { type CategoryCreateValues, type categoryCreateSchema, createCategoryCreateSchema } from '@/lib/admin/categories/schema'
 import { childCategorySlug, slugify } from '@/lib/admin/slugify'
 import type { Lookups } from '@/lib/api/admin/types'
 
@@ -27,9 +30,9 @@ const CREATE_FIELDS = ['name', 'parentId'] as const
 const toParentId = (value: unknown) => (value === '' || value === null || value === undefined ? null : Number(value))
 
 /** The slug the API will make: `slugify(name)`, or `<parent slug>-<slugify(name)>` for a child (R10). */
-function SlugPreview({ name, parentSlug }: Readonly<{ name: string; parentSlug: string | undefined }>) {
+function SlugPreview({ m, name, parentSlug }: Readonly<{ m: typeof adminEn.categories.form; name: string; parentSlug: string | undefined }>) {
   const slug = parentSlug === undefined ? slugify(name) : childCategorySlug(parentSlug, name)
-  return <p className="text-sm text-muted-foreground">{slug ? `Slug: ${slug}` : 'The slug is made from the name.'}</p>
+  return <p className="text-sm text-muted-foreground">{slug ? interpolateNodes(m.slugPreview, { slug: <bdi>{slug}</bdi> }) : m.slugFromName}</p>
 }
 
 /** A new top-level category, or a child under a top-level one (spec FR-024). */
@@ -38,6 +41,9 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const submitting = useRef(false)
+  const categoriesText = useT().admin.categories
+  const m = categoriesText.form
+  const schema = useMemo(() => createCategoryCreateSchema(categoriesText.validation), [categoriesText.validation])
   const {
     register,
     handleSubmit,
@@ -46,7 +52,7 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
     control,
     formState: { errors },
   } = useForm<CategoryCreateValues, unknown, CategoryCreateOutput>({
-    resolver: zodResolver(categoryCreateSchema),
+    resolver: zodResolver(schema),
     defaultValues: { name: '', parentId: null },
   })
   const [name, parentId] = useWatch({ control, name: ['name', 'parentId'] })
@@ -79,19 +85,19 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(create)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="New category" className="flex max-w-xl flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate aria-label={categoriesText.newCategory} className="flex max-w-xl flex-col gap-4">
       <FormError message={formError} />
       {notice && <Notice kind="status">{notice}</Notice>}
-      <FormField id="category-name" label="Name" error={errors.name?.message} {...register('name')} />
+      <FormField id="category-name" label={m.name} error={errors.name?.message} {...register('name')} />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="category-parent">Parent</Label>
+        <Label htmlFor="category-parent">{m.parent}</Label>
         <NativeSelect
           id="category-parent"
           aria-invalid={errors.parentId ? true : undefined}
           aria-describedby={errors.parentId ? 'category-parent-error' : undefined}
           {...register('parentId', { setValueAs: toParentId })}
         >
-          <option value="">None</option>
+          <option value="">{m.noParent}</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
@@ -104,9 +110,9 @@ export function CategoryForm({ categories }: Readonly<CategoryFormProps>) {
           </p>
         )}
       </div>
-      <SlugPreview name={name ?? ''} parentSlug={parentSlug} />
+      <SlugPreview m={m} name={name ?? ''} parentSlug={parentSlug} />
       <Button type="submit" className="self-start" disabled={pending}>
-        Create category
+        {m.create}
       </Button>
     </form>
   )

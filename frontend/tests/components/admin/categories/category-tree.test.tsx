@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CategoryTree } from '@/components/admin/categories/category-tree'
 import { deleteCategoryAction, renameCategoryAction } from '@/lib/admin/categories/actions'
 import { CATEGORY_TREE } from '../../../fixtures/admin'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 vi.mock('@/lib/admin/categories/actions', () => ({ renameCategoryAction: vi.fn(), deleteCategoryAction: vi.fn() }))
 
@@ -125,5 +126,55 @@ describe('CategoryTree', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Keep category' }))
       expect(remove).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('CategoryTree in Arabic', () => {
+  const renderArabic = (categories = CATEGORY_TREE) => renderWithI18n(<CategoryTree categories={categories} />, 'ar')
+
+  it('shows the tree in Arabic, keeping names as entered', () => {
+    renderArabic()
+    expect(screen.getByRole('heading', { name: 'شجرة الأقسام' })).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'الأقسام' })
+    expect(within(list).getByRole('list', { name: 'الأقسام الفرعية في Men' })).toHaveClass('ms-6')
+    expect(within(list).getAllByText('Men')[0].tagName).toBe('BDI')
+  })
+
+  it('says in Arabic when there are no categories', () => {
+    renderArabic([])
+    expect(screen.getByText('لسه مفيش أقسام. اعمل واحد تحت.')).toBeInTheDocument()
+  })
+
+  it('renames a category in Arabic', async () => {
+    rename.mockResolvedValue({ ok: true })
+    renderArabic()
+    await userEvent.click(screen.getByRole('button', { name: 'غير اسم Shoes' }))
+    const form = screen.getByRole('form', { name: 'غير اسم Shoes' })
+    expect(within(form).getByText(/^الرابط هيفضل/)).toHaveTextContent('الرابط هيفضل shoes.')
+    const input = within(form).getByRole('textbox', { name: 'الاسم الجديد لـ Shoes' })
+    await userEvent.clear(input)
+    await userEvent.click(within(form).getByRole('button', { name: 'احفظ' }))
+    expect(within(form).getByRole('alert')).toHaveTextContent('اكتب الاسم.')
+    await userEvent.type(input, 'Footwear')
+    await userEvent.click(within(form).getByRole('button', { name: 'احفظ' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('الاسم بقى Footwear.')
+  })
+
+  it('cancels a rename in Arabic', async () => {
+    renderArabic()
+    await userEvent.click(screen.getByRole('button', { name: 'غير اسم Shoes' }))
+    await userEvent.click(screen.getByRole('button', { name: 'إلغاء' }))
+    expect(screen.getByRole('button', { name: 'غير اسم Shoes' })).toHaveTextContent('غير الاسم')
+  })
+
+  it('deletes a category after an Arabic confirmation', async () => {
+    remove.mockResolvedValue({ ok: true })
+    renderArabic()
+    await userEvent.click(screen.getByRole('button', { name: 'امسح Sneakers' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'تمسح Sneakers؟' })
+    expect(within(dialog).getByText('مش هتقدر ترجع فيها. والقسم اللي لسه فيه منتجات أو أقسام فرعية مينفعش يتمسح.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'سيب القسم' })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'امسح' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Sneakers اتمسح.')
   })
 })
