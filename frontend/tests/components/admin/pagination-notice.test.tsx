@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Notice } from '@/components/admin/notice'
 import { AdminPagination } from '@/components/admin/pagination'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const hrefFor = (page: number) => `/admin/orders?status=Pending&page=${page}`
 
@@ -24,6 +25,14 @@ describe('AdminPagination', () => {
     const nav = screen.getByRole('navigation', { name: 'Pagination' })
     expect(within(nav).getByRole('link', { name: /Previous/ })).toHaveAttribute('href', '/admin/orders?status=Pending&page=2')
     expect(within(nav).queryByRole('link', { name: /Next/ })).not.toBeInTheDocument()
+  })
+
+  it('is in Arabic, with arrows that point the reading way', () => {
+    renderWithI18n(<AdminPagination page={2} totalPages={3} hrefFor={hrefFor} />, 'ar')
+    const nav = screen.getByRole('navigation', { name: 'الصفحات' })
+    expect(nav).toHaveTextContent('صفحة 2 من 3')
+    expect(within(nav).getByRole('link', { name: 'اللي قبله' }).querySelector('svg')).toHaveClass('rtl:rotate-180')
+    expect(within(nav).getByRole('link', { name: 'اللي بعده' })).toHaveAttribute('href', '/admin/orders?status=Pending&page=3')
   })
 })
 

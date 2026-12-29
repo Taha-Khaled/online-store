@@ -10,5 +10,12 @@ export const adminAr: typeof adminEn = {
     products: 'المنتجات',
     categories: 'الأقسام',
     orders: 'الطلبات',
+    viewStore: 'افتح المتجر',
+  },
+  dateRange: {
+    label: 'الفترة',
+    from: 'من',
+    to: 'لحد',
+    show: 'اعرض',
   },
 }

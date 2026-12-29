@@ -55,6 +55,11 @@ describe('invalidInput', () => {
       fieldErrors: { name: 'Too short.', price: expect.any(String) },
     })
   })
+
+  it('gives the summary in the language it is given', () => {
+    const result = z.object({ name: z.string().min(2, 'قصير.') }).safeParse({ name: 'a' })
+    expect(invalidInput(result.error!, ar.errors)).toEqual({ ok: false, message: ar.errors.validationFailed, fieldErrors: { name: 'قصير.' } })
+  })
 })
 
 describe('parseId (same rule as 006 order ids)', () => {

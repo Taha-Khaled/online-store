@@ -1,6 +1,9 @@
+'use client'
+
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/client'
 
 interface AdminPaginationProps {
   page: number
@@ -9,28 +12,27 @@ interface AdminPaginationProps {
   hrefFor: (page: number) => string
 }
 
-/** Previous / next links for admin lists, rendered on the server. Hidden when there is one page. */
+/** Previous / next links for admin lists. Hidden when there is one page. */
 export function AdminPagination({ page, totalPages, hrefFor }: Readonly<AdminPaginationProps>) {
+  const { t, format, number } = useI18n()
   if (totalPages <= 1) return null
 
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-center gap-3">
+    <nav aria-label={t.common.pagination} className="flex items-center justify-center gap-3">
       {page > 1 && (
         <Button asChild variant="outline">
           <Link href={hrefFor(page - 1)}>
-            <ChevronLeft aria-hidden="true" />
-            Previous
+            <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
+            {t.common.previous}
           </Link>
         </Button>
       )}
-      <p className="text-sm text-muted-foreground">
-        Page {page} of {totalPages}
-      </p>
+      <p className="text-sm text-muted-foreground">{format(t.common.pageOf, { page: number(page), total: number(totalPages) })}</p>
       {page < totalPages && (
         <Button asChild variant="outline">
           <Link href={hrefFor(page + 1)}>
-            Next
-            <ChevronRight aria-hidden="true" />
+            {t.common.next}
+            <ChevronRight aria-hidden="true" className="rtl:rotate-180" />
           </Link>
         </Button>
       )}

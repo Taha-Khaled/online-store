@@ -67,7 +67,10 @@ export function toFailure(
   return failure(entry.message, { ...fieldErrors, [entry.field]: entry.message })
 }
 
-/** Input that failed the form's schema on the server: field messages, no API call. */
-export function invalidInput(error: z.ZodError): AdminActionFailure {
-  return failure(CHECK_FIELDS_MESSAGE, zodFieldErrors(error))
+/**
+ * Input that failed the form's schema on the server: field messages, no API call. The summary comes
+ * from `errors` (the visitor's language) when given.
+ */
+export function invalidInput(error: z.ZodError, errors?: ErrorMessages): AdminActionFailure {
+  return failure(errors?.validationFailed ?? CHECK_FIELDS_MESSAGE, zodFieldErrors(error))
 }

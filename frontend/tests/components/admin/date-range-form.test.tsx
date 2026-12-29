@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { DateRangeForm } from '@/components/admin/date-range-form'
 import { REVERSED_MESSAGE, TOO_LONG_MESSAGE } from '@/lib/admin/dashboard/range'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const form = () => screen.getByRole('form', { name: 'Date range' })
 
@@ -19,6 +20,14 @@ describe('DateRangeForm', () => {
     expect(screen.getByLabelText('From')).toHaveAttribute('type', 'date')
     expect(screen.getByLabelText('From')).toHaveValue('2026-11-04')
     expect(screen.getByLabelText('To')).toHaveValue('2026-12-03')
+  })
+
+  it('labels the form and its fields in Arabic', () => {
+    renderWithI18n(<DateRangeForm action="/admin" from="2026-11-04" to="2026-12-03" />, 'ar')
+    expect(screen.getByRole('form', { name: 'الفترة' })).toBeInTheDocument()
+    expect(screen.getByLabelText('من')).toHaveValue('2026-11-04')
+    expect(screen.getByLabelText('لحد')).toHaveValue('2026-12-03')
+    expect(screen.getByRole('button', { name: 'اعرض' })).toBeInTheDocument()
   })
 
   it('lets a valid range through', () => {

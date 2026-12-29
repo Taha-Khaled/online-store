@@ -9,5 +9,12 @@ export const adminEn = {
     products: 'Products',
     categories: 'Categories',
     orders: 'Orders',
+    viewStore: 'View store',
+  },
+  dateRange: {
+    label: 'Date range',
+    from: 'From',
+    to: 'To',
+    show: 'Show',
   },
 }

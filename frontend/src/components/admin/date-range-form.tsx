@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useT } from '@/i18n/client'
 import { checkRange } from '@/lib/admin/dashboard/range'
 
 interface DateRangeFormProps {
@@ -21,6 +22,7 @@ interface DateRangeFormProps {
  */
 export function DateRangeForm({ action, from, to, error }: Readonly<DateRangeFormProps>) {
   const [problem, setProblem] = useState(error)
+  const m = useT().admin.dateRange
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     const data = new FormData(event.currentTarget)
@@ -58,11 +60,11 @@ export function DateRangeForm({ action, from, to, error }: Readonly<DateRangeFor
   }
 
   return (
-    <form action={action} method="get" onSubmit={onSubmit} noValidate className="flex flex-wrap items-start gap-3" aria-label="Date range">
-      {field('from', 'From', from)}
-      {field('to', 'To', to)}
+    <form action={action} method="get" onSubmit={onSubmit} noValidate className="flex flex-wrap items-start gap-3" aria-label={m.label}>
+      {field('from', m.from, from)}
+      {field('to', m.to, to)}
       <Button type="submit" variant="outline" className="mt-6">
-        Show
+        {m.show}
       </Button>
     </form>
   )
