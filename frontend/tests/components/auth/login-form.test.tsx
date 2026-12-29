@@ -36,7 +36,9 @@ describe('LoginForm', () => {
 
   it('shows the field messages in Arabic for an Arabic visitor', async () => {
     renderWithI18n(<LoginForm />, 'ar')
-    await fillAndSubmit('', '')
+    expect(screen.getByLabelText('الإيميل')).toBeInTheDocument()
+    expect(screen.getByLabelText('الباسورد')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }))
     expect(await screen.findByText(ar.validation.emailRequired)).toBeInTheDocument()
     expect(screen.getByText(ar.validation.passwordRequired)).toBeInTheDocument()
     expect(action).not.toHaveBeenCalled()

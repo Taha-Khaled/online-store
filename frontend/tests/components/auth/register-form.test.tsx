@@ -42,8 +42,12 @@ describe('RegisterForm', () => {
 
   it('shows each problem in Arabic for an Arabic visitor', async () => {
     renderWithI18n(<RegisterForm />, 'ar')
-    await fill({ fullName: 'A', email: 'nope', phone: '20a', password: 'abcdefgh' })
-    await submit()
+    await userEvent.type(screen.getByLabelText('الاسم بالكامل'), 'A')
+    await userEvent.type(screen.getByLabelText('الإيميل'), 'nope')
+    await userEvent.type(screen.getByLabelText('رقم الموبايل'), '20a')
+    await userEvent.type(screen.getByLabelText('الباسورد'), 'abcdefgh')
+    expect(screen.getByText('8 حروف على الأقل، فيها حرف ورقم.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'اعمل الحساب' }))
     expect(await screen.findByText(ar.validation.fullNameMin)).toBeInTheDocument()
     expect(screen.getByText(ar.validation.emailFormat)).toBeInTheDocument()
     expect(screen.getByText(ar.validation.phoneFormat)).toBeInTheDocument()

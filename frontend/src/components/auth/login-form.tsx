@@ -15,7 +15,8 @@ const FIELDS: readonly LoginField[] = ['email', 'password']
 
 /** Checked in the browser with the API's rules, then sent to the login Server Action. */
 export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
-  const { loginSchema } = authSchemas(useT().validation)
+  const t = useT()
+  const { loginSchema } = authSchemas(t.validation)
   const [formError, setFormError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const {
@@ -37,17 +38,17 @@ export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={formError} />
-      <FormField id="login-email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+      <FormField id="login-email" label={t.auth.email} type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
       <FormField
         id="login-password"
-        label="Password"
+        label={t.auth.password}
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...register('password')}
       />
       <Button type="submit" disabled={pending}>
-        {pending ? 'Logging in…' : 'Log in'}
+        {pending ? t.auth.loggingIn : t.auth.logIn}
       </Button>
     </form>
   )

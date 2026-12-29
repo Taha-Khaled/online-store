@@ -157,6 +157,20 @@ export const en = {
     onlyAvailableTotal: 'Only {count} available in total.',
     sizeOutOfStock: 'This size is out of stock.',
   },
+  auth: {
+    logIn: 'Log in',
+    loggingIn: 'Logging in…',
+    newHere: 'New here?',
+    createAccount: 'Create an account',
+    createAccountButton: 'Create account',
+    creatingAccount: 'Creating account…',
+    haveAccount: 'Already have an account?',
+    email: 'Email',
+    password: 'Password',
+    fullName: 'Full name',
+    phone: 'Phone',
+    passwordHint: 'At least 8 characters, with a letter and a digit.',
+  },
   /** Form rules, shared by the browser and the Server Actions (see lib/validation). */
   validation: {
     emailRequired: 'Email is required.',
