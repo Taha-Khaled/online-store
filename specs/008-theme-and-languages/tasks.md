@@ -93,13 +93,13 @@ details: no English interface text, mirrored layout, Arabic prices and dates (qu
 **Independent test**: as admin in Arabic, create a product, add an image, rename a category, change
 an order's status (quickstart step 4).
 
-- [ ] T020 [US2] Fill the admin dictionary sections in `src/i18n/dictionaries/admin-en.ts` / `admin-ar.ts` and translate `src/app/admin/layout.tsx` and the shared admin components (`admin-nav`, `date-range-form`, `native-select`, `notice`, `pagination`, `stacked-table`) plus `src/lib/admin/action-result.ts`; tests updated plus Arabic cases
-- [ ] T021 [P] [US2] Translate the dashboard: `src/app/admin/page.tsx`, `src/components/admin/dashboard/*`, `src/lib/admin/dashboard/range.ts` messages (figures via the locale's number/money formatting); tests updated plus Arabic cases
-- [ ] T022 [P] [US2] Translate products and variants: `src/app/admin/products/**` (except images upload), `src/components/admin/products/*`, `src/components/admin/variants/*`, schema factories in `src/lib/admin/products/schema.ts` and `src/lib/admin/variants/schema.ts`, messages in their `actions.ts` (stock conflict dialog included); tests updated plus Arabic cases
-- [ ] T023 [P] [US2] Translate images: `src/components/admin/images/*`, `src/lib/admin/images/schema.ts`, `upload.ts`, `actions.ts` and the upload route's user-facing errors in `src/app/admin/products/[id]/images/upload/route.ts`; tests updated plus Arabic cases
-- [ ] T024 [P] [US2] Translate categories: `src/app/admin/categories/page.tsx`, `src/components/admin/categories/*`, `src/lib/admin/categories/schema.ts` and `actions.ts`; tests updated plus Arabic cases
-- [ ] T025 [P] [US2] Translate admin orders: `src/app/admin/orders/**`, `src/components/admin/orders/*` (status labels and buttons, filters, dates), `src/lib/admin/orders/actions.ts`; tests updated plus Arabic cases
-- [ ] T026 [US2] Playwright `e2e/i18n-admin.spec.ts`: Arabic admin path (dashboard → product edit → image upload → category rename → order status change) with no English UI words outside admin-entered data (SC-001)
+- [X] T020 [US2] Fill the admin dictionary sections in `src/i18n/dictionaries/admin-en.ts` / `admin-ar.ts` and translate `src/app/admin/layout.tsx` and the shared admin components (`admin-nav`, `date-range-form`, `native-select`, `notice`, `pagination`, `stacked-table`) plus `src/lib/admin/action-result.ts`; tests updated plus Arabic cases
+- [X] T021 [P] [US2] Translate the dashboard: `src/app/admin/page.tsx`, `src/components/admin/dashboard/*`, `src/lib/admin/dashboard/range.ts` messages (figures via the locale's number/money formatting); tests updated plus Arabic cases
+- [X] T022 [P] [US2] Translate products and variants: `src/app/admin/products/**` (except images upload), `src/components/admin/products/*`, `src/components/admin/variants/*`, schema factories in `src/lib/admin/products/schema.ts` and `src/lib/admin/variants/schema.ts`, messages in their `actions.ts` (stock conflict dialog included); tests updated plus Arabic cases
+- [X] T023 [P] [US2] Translate images: `src/components/admin/images/*`, `src/lib/admin/images/schema.ts`, `upload.ts`, `actions.ts` and the upload route's user-facing errors in `src/app/admin/products/[id]/images/upload/route.ts`; tests updated plus Arabic cases
+- [X] T024 [P] [US2] Translate categories: `src/app/admin/categories/page.tsx`, `src/components/admin/categories/*`, `src/lib/admin/categories/schema.ts` and `actions.ts`; tests updated plus Arabic cases
+- [X] T025 [P] [US2] Translate admin orders: `src/app/admin/orders/**`, `src/components/admin/orders/*` (status labels and buttons, filters, dates), `src/lib/admin/orders/actions.ts`; tests updated plus Arabic cases
+- [X] T026 [US2] Playwright `e2e/i18n-admin.spec.ts`: Arabic admin path (dashboard → product edit → image upload → category rename → order status change) with no English UI words outside admin-entered data (SC-001)
 
 **Checkpoint**: US1 + US2 shippable.
 
