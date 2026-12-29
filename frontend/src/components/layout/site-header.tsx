@@ -27,7 +27,7 @@ export function SiteHeader({ categoryMenu, accountMenu, cart = NO_CART }: Readon
         <div className="order-last w-full sm:order-none sm:max-w-md sm:flex-1">
           <SearchBox />
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <LanguageSwitch />
           {accountMenu}
           <CartSlot cart={cart} />

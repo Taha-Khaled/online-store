@@ -11,6 +11,8 @@ export const ar: Dictionary = {
     siteDescription: 'لبس وجزم بتوصل لكل مصر. الأسعار بالجنيه المصري والدفع كاش عند الاستلام.',
   },
   common: {
+    goHome: 'ارجع للصفحة الرئيسية',
+    anItem: 'منتج',
     tryAgain: 'جرب تاني',
     dismiss: 'اقفل',
     close: 'اقفل',
@@ -44,6 +46,24 @@ export const ar: Dictionary = {
     tagline: 'لبس وجزم. كل الأسعار بالجنيه المصري، والدفع كاش عند الاستلام.',
     navigation: 'روابط آخر الصفحة',
     allProducts: 'كل المنتجات',
+  },
+  mergeNotice: {
+    title: 'فيه حاجات اتغيرت في سلتك:',
+    outOfStock: 'خلصت',
+    quantityReduced: 'قللنا الكمية لـ {quantity}',
+    cartFull: 'سلتك اتملت',
+    unavailable: 'مبقاش متاح',
+    more: {
+      zero: 'ومفيش حاجة تانية',
+      one: 'ومنتج كمان',
+      two: 'ومنتجين كمان',
+      few: 'و{count} منتجات كمان',
+      many: 'و{count} منتج كمان',
+      other: 'و{count} منتج كمان',
+    },
+  },
+  errorPage: {
+    title: 'حصلت مشكلة',
   },
   validation: {
     emailRequired: 'اكتب الإيميل.',

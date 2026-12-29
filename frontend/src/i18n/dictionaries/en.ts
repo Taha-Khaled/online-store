@@ -15,6 +15,8 @@ export const en = {
     siteDescription: 'Clothes and shoes, delivered across Egypt. Prices in EGP, cash on delivery.',
   },
   common: {
+    goHome: 'Go to the home page',
+    anItem: 'An item',
     tryAgain: 'Try again',
     dismiss: 'Dismiss',
     close: 'Close',
@@ -41,6 +43,18 @@ export const en = {
     tagline: 'Clothes and shoes. All prices in EGP. Cash on delivery.',
     navigation: 'Footer',
     allProducts: 'All products',
+  },
+  /** What changed when the guest cart joined the customer's cart at login (006 research R4). */
+  mergeNotice: {
+    title: 'Some items from your cart changed:',
+    outOfStock: 'out of stock',
+    quantityReduced: 'quantity reduced to {quantity}',
+    cartFull: 'your cart is full',
+    unavailable: 'no longer available',
+    more: forms({ one: 'and {count} more item', other: 'and {count} more items' }),
+  },
+  errorPage: {
+    title: 'Something went wrong',
   },
   /** Form rules, shared by the browser and the Server Actions (see lib/validation). */
   validation: {

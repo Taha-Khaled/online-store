@@ -14,9 +14,12 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('button', { name: 'العربية' })).toBeInTheDocument()
   })
 
-  it('offers English on an Arabic page', () => {
+  it('offers English on an Arabic page, with an Arabic search', () => {
     renderWithI18n(<SiteHeader />, 'ar')
     expect(screen.getByRole('button', { name: 'English' })).toBeInTheDocument()
+    const form = screen.getByRole('search')
+    expect(within(form).getByRole('searchbox', { name: 'بحث في المنتجات' })).toHaveAttribute('placeholder', 'بحث عن منتج')
+    expect(within(form).getByRole('button', { name: 'بحث' })).toBeInTheDocument()
   })
 
   it('links the logo to the home page', () => {
