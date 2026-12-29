@@ -112,9 +112,9 @@ an order's status (quickstart step 4).
 **Independent test**: device in dark mode → site dark; switch to light, reload and navigate → stays
 light, no flash (quickstart step 6).
 
-- [ ] T027 [P] [US3] Create `src/lib/theme.ts` per [contracts/ui.md](contracts/ui.md) for the `theme` cookie in [data-model.md](data-model.md) (Cookie `theme`.Values, .Lifetime, .Absent); tests in `tests/lib/theme.test.ts` (parse, cookie string, the head script adds `dark` only when the media query matches and never throws)
-- [ ] T028 [US3] Create `src/components/layout/theme-toggle.tsx` ([R8](research.md#r8-theme): class-driven state, `aria-pressed`, translated `aria-label`) in `site-header.tsx`; in `src/app/layout.tsx` render `dark` from the cookie and the head script when there is none, `suppressHydrationWarning`; tests in `tests/components/layout/theme-toggle.test.tsx` and the layout test
-- [ ] T029 [US3] Playwright `e2e/theme.spec.ts`: `colorScheme: 'dark'` context starts dark; toggle → light persists over 20 loads with the class present at `DOMContentLoaded` (SC-004); both languages
+- [X] T027 [P] [US3] Create `src/lib/theme.ts` per [contracts/ui.md](contracts/ui.md) for the `theme` cookie in [data-model.md](data-model.md) (Cookie `theme`.Values, .Lifetime, .Absent); tests in `tests/lib/theme.test.ts` (parse, cookie string, the head script adds `dark` only when the media query matches and never throws)
+- [X] T028 [US3] Create `src/components/layout/theme-toggle.tsx` ([R8](research.md#r8-theme): class-driven state, `aria-pressed`, translated `aria-label`) in `site-header.tsx`; in `src/app/layout.tsx` render `dark` from the cookie and the head script when there is none, `suppressHydrationWarning`; tests in `tests/components/layout/theme-toggle.test.tsx` and the layout test
+- [X] T029 [US3] Playwright `e2e/theme.spec.ts`: `colorScheme: 'dark'` context starts dark; toggle → light persists over 20 loads with the class present at `DOMContentLoaded` (SC-004); both languages
 
 **Checkpoint**: all stories done.
 
