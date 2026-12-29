@@ -1,7 +1,8 @@
 import { http } from 'msw'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import RootLayout, { metadata } from '@/app/layout'
+import RootLayout, { generateMetadata } from '@/app/layout'
+import { ar } from '@/i18n/dictionaries/ar'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { cartItem, RIBBED_TOP_WHITE_S } from '../fixtures/cart'
@@ -10,13 +11,18 @@ import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
 import { setServerCart } from '../msw/shopping'
 
-vi.mock('next/font/google', () => ({ Geist: () => ({ variable: 'font-geist-test' }) }))
+vi.mock('next/font/google', () => ({
+  Geist: () => ({ variable: 'font-geist-test' }),
+  Cairo: () => ({ variable: 'font-cairo-test' }),
+}))
 let jar = createCookieJar()
-vi.mock('next/headers', () => ({ cookies: async () => jar }))
+let requestHeaders = new Headers()
+vi.mock('next/headers', () => ({ cookies: async () => jar, headers: async () => requestHeaders }))
 vi.mock('@/lib/auth/actions', () => ({ logoutAction: vi.fn() }))
 
 beforeEach(() => {
   jar = createCookieJar()
+  requestHeaders = new Headers()
 })
 
 async function renderLayout() {
@@ -96,7 +102,34 @@ describe('root layout', () => {
     expect(callCount('GET /api/cart')).toBe(0)
   })
 
-  it('titles pages as "<page> | Store"', () => {
+  it('renders an Arabic, right-to-left document in the Arabic font when the locale cookie is ar', async () => {
+    jar.set('locale', 'ar')
+    const html = await renderLayout()
+    expect(html).toMatch(/^<html lang="ar" dir="rtl" class="[^"]*font-cairo-test/)
+    expect(html).not.toContain('font-geist-test')
+  })
+
+  it("follows the browser's Accept-Language when no language was chosen", async () => {
+    requestHeaders = new Headers({ 'accept-language': 'ar-EG,ar;q=0.9,en;q=0.8' })
+    expect(await renderLayout()).toMatch(/^<html lang="ar" dir="rtl"/)
+  })
+
+  it("prefers the chosen language over the browser's", async () => {
+    jar.set('locale', 'en')
+    requestHeaders = new Headers({ 'accept-language': 'ar-EG' })
+    expect(await renderLayout()).toMatch(/^<html lang="en" dir="ltr" class="[^"]*font-geist-test/)
+  })
+
+  it('titles pages as "<page> | Store" with the English description', async () => {
+    const metadata = await generateMetadata()
     expect(metadata.title).toEqual({ default: 'Store', template: '%s | Store' })
+    expect(metadata.description).toBe('Clothes and shoes, delivered across Egypt. Prices in EGP, cash on delivery.')
+  })
+
+  it('describes the site in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    const metadata = await generateMetadata()
+    expect(metadata.title).toEqual({ default: 'Store', template: '%s | Store' })
+    expect(metadata.description).toBe(ar.meta.siteDescription)
   })
 })
