@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect, unstable_rethrow } from 'next/navigation'
 import { z } from 'zod'
 import { getCart } from '@/lib/api/cart'
-import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
+import { getI18n } from '@/i18n/server'
+import { type ErrorMessages, friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { type ApiError, isApiError } from '@/lib/api/errors'
 import { cancelOrder, placeOrder } from '@/lib/api/orders'
 import type { ActionResult } from '@/lib/cart/actions'
@@ -62,10 +63,10 @@ async function changedItems(details: unknown): Promise<ChangedItem[]> {
   })
 }
 
-function validationFailure(error: ApiError): PlaceOrderFailure {
+function validationFailure(error: ApiError, errors: ErrorMessages): PlaceOrderFailure {
   const fieldErrors = apiFieldErrors(error.fieldErrors, CHECKOUT_FIELDS)
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
-  return { ok: false, formError: friendlyMessage(error.code) }
+  return { ok: false, formError: friendlyMessage(error.code, errors) }
 }
 
 async function checkoutFailure(error: unknown): Promise<PlaceOrderFailure> {
@@ -77,9 +78,10 @@ async function checkoutFailure(error: unknown): Promise<PlaceOrderFailure> {
     redirect('/cart?notice=empty')
   }
   if (error.code === 'cartChanged') return { ok: false, changedItems: await changedItems(error.details) }
-  if (error.code === 'validationFailed') return validationFailure(error)
+  const { errors } = (await getI18n()).t
+  if (error.code === 'validationFailed') return validationFailure(error, errors)
   // checkoutConflict → "Please try again."; anything else → the generic message.
-  return { ok: false, formError: friendlyMessage(error.code) }
+  return { ok: false, formError: friendlyMessage(error.code, errors) }
 }
 
 const cancelSchema = z.object({ orderId: z.number().int().min(1).max(2_147_483_647) })
@@ -101,7 +103,7 @@ export async function cancelOrderAction(input: unknown): Promise<ActionResult> {
     // The status changed meanwhile (e.g. the admin confirmed it): show what it is now.
     if (error.code === 'orderCannotBeCancelled') refreshLayout()
     // orderConflict → "Please try again."; orderNotFound → "We couldn't find that order."
-    return { ok: false, message: friendlyMessage(error.code) }
+    return { ok: false, message: friendlyMessage(error.code, (await getI18n()).t.errors) }
   }
 
   refreshLayout()

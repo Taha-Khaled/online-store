@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { addCartItem, clearCart, removeCartItem, updateCartItem } from '@/lib/api/cart'
-import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
+import { getI18n } from '@/i18n/server'
+import { type ErrorMessages, friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { isApiError } from '@/lib/api/errors'
 import { safeReturnUrl } from '@/lib/auth/return-url'
 import { MAX_PER_VARIANT } from './guest-lines'
@@ -37,17 +38,18 @@ function sessionEnded(path: string): never {
 }
 
 /** `maxQuantity` is the total the cart may hold for the variant (research R9, analysis A1). */
-function stockMessage(details: unknown): string {
+function stockMessage(details: unknown, errors: ErrorMessages): string {
   const max = (details as { maxQuantity?: unknown } | undefined)?.maxQuantity
-  if (typeof max !== 'number') return friendlyMessage('insufficientStock')
+  if (typeof max !== 'number') return friendlyMessage('insufficientStock', errors)
   return max > 0 ? `Only ${max} available in total.` : 'This size is out of stock.'
 }
 
-function failure(error: unknown, path: string): ActionResult {
+async function failure(error: unknown, path: string): Promise<ActionResult> {
   if (!isApiError(error)) throw error
   if (error.status === 401) sessionEnded(path)
-  if (error.code === 'insufficientStock') return { ok: false, message: stockMessage(error.details) }
-  return { ok: false, message: friendlyMessage(error.code) }
+  const { errors } = (await getI18n()).t
+  if (error.code === 'insufficientStock') return { ok: false, message: stockMessage(error.details, errors) }
+  return { ok: false, message: friendlyMessage(error.code, errors) }
 }
 
 export async function addToCartAction(input: unknown): Promise<ActionResult> {

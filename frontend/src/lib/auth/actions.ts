@@ -5,7 +5,8 @@ import { redirect, unstable_rethrow } from 'next/navigation'
 import { login, logout, register } from '@/lib/api/auth'
 import { mergeCart } from '@/lib/api/cart'
 import { getProduct } from '@/lib/api/catalog'
-import { friendlyMessage } from '@/lib/api/error-messages'
+import { getI18n } from '@/i18n/server'
+import { type ErrorMessages, friendlyMessage } from '@/lib/api/error-messages'
 import { isApiError } from '@/lib/api/errors'
 import type { AuthResponse, MergeAdjustment, ProductDetails } from '@/lib/api/types'
 import { type GuestLine, guestLinesSchema } from '@/lib/cart/guest-lines'
@@ -106,15 +107,15 @@ async function startSession(auth: AuthResponse, input: unknown): Promise<never> 
   redirect(safeReturnUrl(readReturnUrl(input), landingPage(auth.user.role)))
 }
 
-function toFailure<Field extends string>(error: unknown, fields: readonly Field[]): ActionFailure<Field> {
+function toFailure<Field extends string>(error: unknown, fields: readonly Field[], errors: ErrorMessages): ActionFailure<Field> {
   if (!isApiError(error)) throw error
-  if (error.code === 'invalidCredentials') return { ok: false, formError: friendlyMessage(error.code) }
+  if (error.code === 'invalidCredentials') return { ok: false, formError: friendlyMessage(error.code, errors) }
   if (error.code === 'emailAlreadyExists') {
-    return { ok: false, fieldErrors: { email: friendlyMessage(error.code) } as FieldErrors<Field> }
+    return { ok: false, fieldErrors: { email: friendlyMessage(error.code, errors) } as FieldErrors<Field> }
   }
   const fieldErrors = apiFieldErrors(error.fieldErrors, fields)
   if (error.code === 'validationFailed' && Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
-  return { ok: false, formError: friendlyMessage(error.code) }
+  return { ok: false, formError: friendlyMessage(error.code, errors) }
 }
 
 const LOGIN_FIELDS: readonly LoginField[] = ['email', 'password']
@@ -129,7 +130,7 @@ export async function loginAction(input: unknown): Promise<ActionFailure<LoginFi
   try {
     auth = await login(parsed.data)
   } catch (error) {
-    return toFailure(error, LOGIN_FIELDS)
+    return toFailure(error, LOGIN_FIELDS, (await getI18n()).t.errors)
   }
   return startSession(auth, input)
 }
@@ -143,7 +144,7 @@ export async function registerAction(input: unknown): Promise<ActionFailure<Regi
   try {
     auth = await register(parsed.data)
   } catch (error) {
-    return toFailure(error, REGISTER_FIELDS)
+    return toFailure(error, REGISTER_FIELDS, (await getI18n()).t.errors)
   }
   return startSession(auth, input)
 }

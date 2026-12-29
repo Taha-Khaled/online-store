@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { CHECK_FIELDS_MESSAGE, invalidInput, toFailure } from '@/lib/admin/action-result'
 import { parseId } from '@/lib/admin/id'
+import { ar } from '@/i18n/dictionaries/ar'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 
 const apiError = (code: string, fieldErrors: Record<string, string> = {}) => ({ code, fieldErrors })
@@ -23,6 +24,11 @@ describe('toFailure', () => {
   it('falls back to the shared friendly message, and to the generic one for unknown codes', () => {
     expect(toFailure(apiError('imageConflict'), {})).toEqual({ ok: false, message: 'Please try again.' })
     expect(toFailure(apiError('somethingNew'), {})).toEqual({ ok: false, message: GENERIC_ERROR_MESSAGE })
+  })
+
+  it('takes the shared messages in the language it is given', () => {
+    expect(toFailure(apiError('imageConflict'), {}, [], ar.errors)).toEqual({ ok: false, message: ar.errors.imageConflict })
+    expect(toFailure(apiError('somethingNew'), {}, [], ar.errors)).toEqual({ ok: false, message: ar.errors.generic })
   })
 
   it("keeps the API's field errors only for the form's own fields", () => {

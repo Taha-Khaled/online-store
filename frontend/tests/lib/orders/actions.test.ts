@@ -2,6 +2,7 @@
 import { http, HttpResponse } from 'msw'
 import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
 import { cancelOrderAction, placeOrderAction } from '@/lib/orders/actions'
@@ -118,6 +119,18 @@ describe('placeOrderAction', () => {
     await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: 'Please try again.' })
   })
 
+  it('asks to try again in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/orders`, () => apiError(409, 'checkoutConflict', 'Conflict.')))
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: ar.errors.checkoutConflict })
+  })
+
+  it('uses the Arabic generic message for a validation failure without known fields', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { other: ['x'] })))
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: ar.errors.validationFailed })
+  })
+
   it("puts the API's field errors on the matching fields", async () => {
     server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { city: ['City is too short.'], other: ['x'] })))
     await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, fieldErrors: { city: 'City is too short.' } })
@@ -170,6 +183,11 @@ describe('cancelOrderAction (FR-031)', () => {
     server.use(http.post(`${API}/api/orders/:id/cancel`, () => apiError(409, 'orderConflict', 'Conflict.')))
     await expect(cancelOrderAction({ orderId: pendingOrder.id })).resolves.toEqual({ ok: false, message: 'Please try again.' })
     expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('reports an unknown order in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(cancelOrderAction({ orderId: 12345 })).resolves.toEqual({ ok: false, message: ar.errors.orderNotFound })
   })
 
   it('reports an unknown order', async () => {
