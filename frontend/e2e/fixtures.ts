@@ -423,3 +423,6 @@ export const adminTest = test.extend<{ catalogCleanup: CatalogCleanup }>({
     { auto: true },
   ],
 })
+
+/** A data value as the store writes it inside a plain-text message: between isolate marks (`isolate` in src/i18n/format). */
+export const isolated = (value: string) => `\u2068${value}\u2069`

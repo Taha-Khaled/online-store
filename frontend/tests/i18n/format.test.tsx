@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { createI18n, formatNumber, interpolate, interpolateNodes, plural, type PluralForms } from '@/i18n/format'
+import { createI18n, formatNumber, interpolate, interpolateNodes, isolate, plural, type PluralForms } from '@/i18n/format'
 
 const NBSP = '\u00a0'
 
@@ -86,5 +86,12 @@ describe('createI18n', () => {
     expect(i18n.money(650)).toBe(`EGP${NBSP}650.00`)
     expect(i18n.date('2026-01-15T10:00:00Z')).toBe('15 Jan 2026, 12:00')
     expect(i18n.format(i18n.t.greeting, { name: 'Sara' })).toBe('Hello Sara')
+  })
+})
+
+describe('isolate', () => {
+  it('wraps a data value in first-strong isolate marks, the text form of <bdi>', () => {
+    expect(isolate('men-t-shirts')).toBe('\u2068men-t-shirts\u2069')
+    expect(interpolate('الاسم بقى {name}.', { name: isolate('Tees') })).toBe('الاسم بقى \u2068Tees\u2069.')
   })
 })

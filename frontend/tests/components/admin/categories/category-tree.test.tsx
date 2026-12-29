@@ -138,6 +138,7 @@ describe('CategoryTree in Arabic', () => {
     const list = screen.getByRole('list', { name: 'الأقسام' })
     expect(within(list).getByRole('list', { name: 'الأقسام الفرعية في Men' })).toHaveClass('ms-6')
     expect(within(list).getAllByText('Men')[0].tagName).toBe('BDI')
+    expect(within(list).getByText('men-t-shirts').tagName).toBe('BDI')
   })
 
   it('says in Arabic when there are no categories', () => {

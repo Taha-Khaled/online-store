@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import type { Dictionary } from '@/i18n/dictionaries/en'
-import { interpolate } from '@/i18n/format'
+import { interpolate, isolate } from '@/i18n/format'
 import { getI18n } from '@/i18n/server'
 import { type AdminActionResult, type CodeMessages, invalidInput } from '@/lib/admin/action-result'
 import { apiFailure } from '@/lib/admin/api-failure'
@@ -50,7 +50,7 @@ export async function createCategoryAction(input: unknown): Promise<AdminActionR
   }
 
   revalidatePath('/', 'layout')
-  return { ok: true, notice: interpolate(t.admin.categories.messages.created, { name, slug }) }
+  return { ok: true, notice: interpolate(t.admin.categories.messages.created, { name: isolate(name), slug: isolate(slug) }) }
 }
 
 /** Renames a category; its slug and parent stay as they are. */
@@ -68,7 +68,7 @@ export async function renameCategoryAction(input: unknown): Promise<AdminActionR
   }
 
   revalidatePath('/', 'layout')
-  return { ok: true, notice: interpolate(t.admin.categories.messages.renamed, { name, slug }) }
+  return { ok: true, notice: interpolate(t.admin.categories.messages.renamed, { name: isolate(name), slug: isolate(slug) }) }
 }
 
 /** Deletes a category that has no products and no subcategories. */

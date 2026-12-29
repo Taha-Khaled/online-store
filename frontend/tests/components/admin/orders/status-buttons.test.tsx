@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { StatusButtons } from '@/components/admin/orders/status-buttons'
+import { isolate } from '@/i18n/format'
 import { changeOrderStatusAction } from '@/lib/admin/orders/actions'
 import type { OrderStatus } from '@/lib/api/types'
 import { ALLOWED_NEXT } from '../../../fixtures/admin'
@@ -55,7 +56,7 @@ describe('StatusButtons (research R9, SC-007)', () => {
     renderFor('Confirmed')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     const dialog = screen.getByRole('alertdialog', { name: 'Cancel this order?' })
-    expect(dialog).toHaveTextContent('Cancel order ORD-0008? The items go back to stock.')
+    expect(dialog).toHaveTextContent(`Cancel order ${isolate('ORD-0008')}? The items go back to stock.`)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }))
     expect(action).toHaveBeenCalledWith({ orderId: 8, status: 'Cancelled' })
     expect(await screen.findByRole('status')).toHaveTextContent('The order is now Cancelled.')
@@ -106,7 +107,7 @@ describe('StatusButtons in Arabic', () => {
     expect(screen.getByRole('button', { name: 'أكد' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'الغِ' }))
     const dialog = screen.getByRole('alertdialog', { name: 'تلغي الطلب ده؟' })
-    expect(within(dialog).getByText('تلغي الطلب ORD-0008؟ المنتجات هترجع للمخزون.')).toBeInTheDocument()
+    expect(dialog).toHaveTextContent(`تلغي الطلب ${isolate('ORD-0008')}؟ المنتجات هترجع للمخزون.`)
     expect(within(dialog).getByRole('button', { name: 'سيب الطلب' })).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'الغِ الطلب' }))
     expect(action).toHaveBeenCalledWith({ orderId: 8, status: 'Cancelled' })

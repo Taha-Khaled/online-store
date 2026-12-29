@@ -1,5 +1,5 @@
 import { adminEn } from '@/i18n/dictionaries/admin-en'
-import { interpolate } from '@/i18n/format'
+import { interpolate, isolate } from '@/i18n/format'
 import type { OrderStatus } from '@/lib/api/types'
 
 // The buttons that move an order on (specs/007-frontend-admin/data-model.md "Order status actions";
@@ -20,7 +20,7 @@ type ActionStatus = 'Confirmed' | 'Shipped' | 'Delivered' | 'Cancelled'
 const isActionStatus = (status: OrderStatus): status is ActionStatus => status !== 'Pending'
 
 export function cancelConfirmation(orderNumber: string, m: OrderActionMessages = adminEn.orders.actions): string {
-  return interpolate(m.cancelBody, { number: orderNumber })
+  return interpolate(m.cancelBody, { number: isolate(orderNumber) })
 }
 
 /** One action per allowed next status, in the API's order; Pending is never a target. */

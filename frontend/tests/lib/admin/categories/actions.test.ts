@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCategoryAction, deleteCategoryAction, renameCategoryAction } from '@/lib/admin/categories/actions'
 import { ar } from '@/i18n/dictionaries/ar'
+import { isolate } from '@/i18n/format'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse } from '../../../fixtures/auth'
@@ -31,13 +32,13 @@ beforeEach(() => {
 
 describe('createCategoryAction', () => {
   it('creates "Hoodies" under Men with the slug men-hoodies and refreshes (AC 9)', async () => {
-    expect(await createCategoryAction({ name: ' Hoodies ', parentId: 1 })).toEqual({ ok: true, notice: 'Hoodies created with the slug men-hoodies.' })
+    expect(await createCategoryAction({ name: ' Hoodies ', parentId: 1 })).toEqual({ ok: true, notice: `${isolate('Hoodies')} created with the slug ${isolate('men-hoodies')}.` })
     expect(category('men-hoodies')).toMatchObject({ name: 'Hoodies', parentId: 1 })
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
   })
 
   it('creates a top-level category', async () => {
-    expect(await createCategoryAction({ name: 'Kids', parentId: null })).toEqual({ ok: true, notice: 'Kids created with the slug kids.' })
+    expect(await createCategoryAction({ name: 'Kids', parentId: null })).toEqual({ ok: true, notice: `${isolate('Kids')} created with the slug ${isolate('kids')}.` })
     expect(category('kids')?.parentId).toBeNull()
   })
 
@@ -76,7 +77,7 @@ describe('createCategoryAction', () => {
 
 describe('renameCategoryAction', () => {
   it('renames and says the slug stays (AC 9)', async () => {
-    expect(await renameCategoryAction({ categoryId: 4, name: 'Tees' })).toEqual({ ok: true, notice: 'Renamed to Tees. The slug stays men-t-shirts.' })
+    expect(await renameCategoryAction({ categoryId: 4, name: 'Tees' })).toEqual({ ok: true, notice: `Renamed to ${isolate('Tees')}. The slug stays ${isolate('men-t-shirts')}.` })
     expect(category('men-t-shirts')?.name).toBe('Tees')
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
   })
@@ -142,8 +143,8 @@ describe('category actions in Arabic', () => {
   beforeEach(() => jar.set('locale', 'ar'))
 
   it('creates and renames with Arabic notices, keeping names and slugs as entered', async () => {
-    expect(await createCategoryAction({ name: 'Hoodies', parentId: 1 })).toEqual({ ok: true, notice: 'Hoodies اتعمل بالرابط men-hoodies.' })
-    expect(await renameCategoryAction({ categoryId: 4, name: 'Tees' })).toEqual({ ok: true, notice: 'الاسم بقى Tees. والرابط هيفضل men-t-shirts.' })
+    expect(await createCategoryAction({ name: 'Hoodies', parentId: 1 })).toEqual({ ok: true, notice: `${isolate('Hoodies')} اتعمل بالرابط ${isolate('men-hoodies')}.` })
+    expect(await renameCategoryAction({ categoryId: 4, name: 'Tees' })).toEqual({ ok: true, notice: `الاسم بقى ${isolate('Tees')}. والرابط هيفضل ${isolate('men-t-shirts')}.` })
   })
 
   it('explains create and rename problems in Arabic', async () => {

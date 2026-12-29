@@ -23,6 +23,14 @@ export type Vars = Record<string, string | number>
 
 const PLACEHOLDER = /\{(\w+)\}/g
 
+/**
+ * Marks a data value (a name, slug or order number) as its own direction inside plain text: the
+ * text form of `<bdi>` (FR-012), for messages that cannot hold elements.
+ */
+export function isolate(value: string): string {
+  return `\u2068${value}\u2069`
+}
+
 /** Fills `{name}` placeholders; unknown ones are left as they are. */
 export function interpolate(template: string, vars: Vars = {}): string {
   return template.replace(PLACEHOLDER, (match, name: string) => (name in vars ? String(vars[name]) : match))

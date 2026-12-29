@@ -24,7 +24,9 @@ function CategoryRow({ category, onResult }: Readonly<CategoryRowProps>) {
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
       <div className="flex flex-col">
         <bdi className="font-medium">{category.name}</bdi>
-        <code className="text-xs text-muted-foreground">{category.slug}</code>
+        <code className="text-xs text-muted-foreground">
+          <bdi>{category.slug}</bdi>
+        </code>
       </div>
       <div className="flex items-start gap-2">
         {/* Keyed by name, so a finished rename starts again from the saved name. */}
