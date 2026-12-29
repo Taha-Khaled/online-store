@@ -49,7 +49,8 @@
 ## R6. Right-to-left layout
 
 - **Decision**: `dir` on `<html>`; replace physical Tailwind utilities with logical ones across
-  components; `rtl:rotate-180` on chevrons/arrows; sheets/drawers use the `end` side; mixed-direction
+  components; `rtl:rotate-180` on chevrons/arrows; sheets/drawers open from the start side (left in English as
+  before, right in Arabic); mixed-direction
   values (names, order numbers, SKUs, phones, emails) wrapped in `<bdi>`.
 - **Rationale**: FR-006/012; Tailwind 4 supports logical utilities and the `rtl:` variant natively.
 

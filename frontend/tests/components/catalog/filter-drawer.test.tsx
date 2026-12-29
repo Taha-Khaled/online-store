@@ -24,6 +24,20 @@ describe('FilterDrawer', () => {
     expect(within(dialog).getByText('فلتر المنتجات حسب اللون والمقاس والسعر.')).toBeInTheDocument()
   })
 
+  it('opens from the start side: the right in Arabic, with an Arabic close button at the end', async () => {
+    renderWithI18n(<FilterDrawer query={parseProductQuery({})} options={filterOptions()} />, 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'الفلاتر' }))
+    const dialog = screen.getByRole('dialog', { name: 'الفلاتر' })
+    expect(dialog).toHaveAttribute('data-side', 'right')
+    expect(within(dialog).getByRole('button', { name: 'اقفل' })).toHaveClass('end-3')
+  })
+
+  it('opens from the left in English, as before', async () => {
+    render(<FilterDrawer query={parseProductQuery({})} options={filterOptions()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toHaveAttribute('data-side', 'left')
+  })
+
   it('opens the same filters in a drawer on phones', async () => {
     render(<FilterDrawer query={parseProductQuery({})} options={filterOptions()} />)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

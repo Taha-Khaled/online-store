@@ -20,8 +20,10 @@ function activeFilterCount(query: ProductListQuery): number {
 
 /** Filters in a drawer on phones (below `md`), in a sidebar from `md` (contracts/routes.md). */
 export function FilterDrawer({ query, options }: Readonly<FilterDrawerProps>) {
-  const { t, format, number } = useI18n()
+  const { t, dir, format, number } = useI18n()
   const count = activeFilterCount(query)
+  // Opens from the start side: the left in English, the right in Arabic.
+  const side = dir === 'rtl' ? 'right' : 'left'
 
   return (
     <div>
@@ -33,7 +35,7 @@ export function FilterDrawer({ query, options }: Readonly<FilterDrawerProps>) {
               {count > 0 ? format(t.catalog.filtersWithCount, { count: number(count) }) : t.catalog.filters}
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="overflow-y-auto">
+          <SheetContent side={side} className="overflow-y-auto">
             <SheetHeader>
               <SheetTitle>{t.catalog.filters}</SheetTitle>
               <SheetDescription>{t.catalog.filtersDescription}</SheetDescription>
