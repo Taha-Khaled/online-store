@@ -1,11 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminOrdersPage, { metadata } from '@/app/admin/orders/page'
+import AdminOrdersPage, { generateMetadata } from '@/app/admin/orders/page'
+import { ar } from '@/i18n/dictionaries/ar'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminOrder } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { setAdminOrders } from '../msw/admin'
 import { apiError } from '../msw/handlers'
@@ -53,7 +55,7 @@ describe('admin orders page (US5)', () => {
   it('lists every order newest first with Cairo dates and EGP totals (AC 10, AC 11)', async () => {
     const seen = captureOrdersQuery()
     render(await page())
-    expect(metadata.title).toBe('Orders')
+    expect((await generateMetadata()).title).toBe('Orders')
     expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeInTheDocument()
     expect(Object.fromEntries(seen.params!)).toEqual({ page: '1', pageSize: '20' })
     expect(orderNumbers()).toEqual(['ORD-0008', 'ORD-0009'])
@@ -131,5 +133,25 @@ describe('admin orders page (US5)', () => {
   it('lets other API errors reach the error page', async () => {
     server.use(http.get(`${API}/api/admin/orders`, () => apiError(500, 'internalError', 'Unexpected error.')))
     await expect(page()).rejects.toMatchObject({ code: 'internalError' })
+  })
+})
+
+describe('admin orders page in Arabic', () => {
+  beforeEach(() => jar.set('locale', 'ar'))
+
+  it('shows the title, count and table in Arabic', async () => {
+    expect((await generateMetadata()).title).toBe('الطلبات')
+    renderWithI18n(await page(), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'الطلبات' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('طلبين')
+    expect(screen.getByRole('table', { name: 'الطلبات' })).toBeInTheDocument()
+  })
+
+  it('explains reversed dates and an empty result in Arabic', async () => {
+    setAdminOrders([])
+    renderWithI18n(await page({ from: '2026-04-10', to: '2026-04-01' }), 'ar')
+    expect(screen.getByRole('alert')).toHaveTextContent(`${ar.admin.dateRange.reversed} علشان كده التواريخ اتجاهلت.`)
+    expect(screen.getByRole('status')).toHaveTextContent('مفيش طلبات')
+    expect(screen.getByText('مفيش طلبات بالفلاتر دي.')).toBeInTheDocument()
   })
 })

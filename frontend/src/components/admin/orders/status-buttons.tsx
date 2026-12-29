@@ -14,8 +14,9 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import { changeOrderStatusAction } from '@/lib/admin/orders/actions'
-import { orderStatusActions } from '@/lib/admin/orders/status-actions'
+import { type OrderActionMessages, orderStatusActions } from '@/lib/admin/orders/status-actions'
 import type { OrderStatus } from '@/lib/api/types'
 
 interface StatusButtonsProps {
@@ -29,11 +30,12 @@ type Message = { kind: 'status' | 'alert'; text: string }
 interface ConfirmButtonProps {
   label: string
   confirmation: string
+  m: OrderActionMessages
   disabled: boolean
   onConfirm: () => void
 }
 
-function ConfirmButton({ label, confirmation, disabled, onConfirm }: Readonly<ConfirmButtonProps>) {
+function ConfirmButton({ label, confirmation, m, disabled, onConfirm }: Readonly<ConfirmButtonProps>) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -43,13 +45,13 @@ function ConfirmButton({ label, confirmation, disabled, onConfirm }: Readonly<Co
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+          <AlertDialogTitle>{m.cancelTitle}</AlertDialogTitle>
           <AlertDialogDescription>{confirmation}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep order</AlertDialogCancel>
+          <AlertDialogCancel>{m.keep}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onConfirm}>
-            Cancel order
+            {m.confirmCancel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -65,7 +67,8 @@ function ConfirmButton({ label, confirmation, disabled, onConfirm }: Readonly<Co
 export function StatusButtons({ orderId, orderNumber, allowedNextStatuses }: Readonly<StatusButtonsProps>) {
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<Message | null>(null)
-  const actions = orderStatusActions(orderNumber, allowedNextStatuses)
+  const m = useT().admin.orders.actions
+  const actions = orderStatusActions(orderNumber, allowedNextStatuses, m)
 
   const change = (status: OrderStatus) => {
     setMessage(null)
@@ -82,11 +85,11 @@ export function StatusButtons({ orderId, orderNumber, allowedNextStatuses }: Rea
   return (
     <section aria-labelledby="order-actions" className="flex flex-col gap-3">
       <h2 id="order-actions" className="text-lg font-semibold">
-        Actions
+        {m.title}
       </h2>
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
       {actions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No further status changes are possible.</p>
+        <p className="text-sm text-muted-foreground">{m.none}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {actions.map((action) =>
@@ -95,6 +98,7 @@ export function StatusButtons({ orderId, orderNumber, allowedNextStatuses }: Rea
                 key={action.status}
                 label={action.label}
                 confirmation={action.confirmation}
+                m={m}
                 disabled={pending}
                 onConfirm={() => change(action.status)}
               />
