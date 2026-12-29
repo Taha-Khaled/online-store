@@ -4,6 +4,7 @@ import AdminLayout from '@/app/admin/layout'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 
 let jar: CookieJar
@@ -27,6 +28,17 @@ describe('admin layout (FR-001, FR-002)', () => {
     const nav = screen.getByRole('navigation', { name: 'Admin' })
     expect(within(nav).getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByText('Page body')).toBeInTheDocument()
+  })
+
+  it('shows the heading and navigation in Arabic', async () => {
+    writeSession(jar, authResponse(adminUser))
+    jar.set('locale', 'ar')
+    renderWithI18n(await layout(), 'ar')
+    expect(screen.getByRole('heading', { name: 'لوحة التحكم' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'لوحة التحكم' })).getByRole('link', { name: 'المنتجات' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it('sends a visitor to login, even without the proxy', async () => {

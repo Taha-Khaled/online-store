@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import {
   CHOOSE_IMAGE_MESSAGE,
   checkImageFile,
@@ -122,5 +123,23 @@ describe('parseUploadFields (route)', () => {
       ok: false,
       fieldErrors: { file: CHOOSE_IMAGE_MESSAGE, colorId: IMAGE_COLOR_MESSAGE, isMain: 'Choose whether this image becomes the main one.' },
     })
+  })
+})
+
+describe('upload checks in Arabic', () => {
+  const m = ar.admin.images.validation
+
+  it('explains the file in Arabic in the browser', () => {
+    expect(checkImageFile(undefined, m)).toBe(m.chooseImage)
+    expect(checkImageFile(fileOf('notes.txt', 'text/plain'), m)).toBe(m.imageFile)
+    expect(checkImageFile(png(), m)).toBeNull()
+  })
+
+  it('explains every field in Arabic on the server', () => {
+    expect(parseUploadFields(form([['colorId', 'x'], ['isMain', 'maybe']]), m)).toEqual({
+      ok: false,
+      fieldErrors: { file: m.chooseImage, colorId: m.imageColor, isMain: m.isMain },
+    })
+    expect(parseUploadFields(form([['file', fileOf('a.gif', 'image/gif')]]), m)).toEqual({ ok: false, fieldErrors: { file: m.imageFile } })
   })
 })

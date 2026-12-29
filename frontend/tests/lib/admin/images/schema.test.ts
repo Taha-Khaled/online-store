@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { imageUpdateSchema } from '@/lib/admin/images/schema'
 import { zodFieldErrors } from '@/lib/validation/field-errors'
+import { ar } from '@/i18n/dictionaries/ar'
+import { createDisplayOrderSchema, createImageUpdateSchema } from '@/lib/admin/images/schema'
 
 const errors = (input: unknown) => {
   const result = imageUpdateSchema.safeParse(input)
@@ -32,5 +34,17 @@ describe('imageUpdateSchema (data-model.md "Form models" Image update)', () => {
     const result = imageUpdateSchema.safeParse({})
     expect(result.success).toBe(false)
     expect(result.error?.issues[0].message).toBe('Choose a change to save.')
+  })
+})
+
+describe('image schemas in Arabic', () => {
+  const m = ar.admin.images.validation
+
+  it('explains every rule in Arabic', () => {
+    const order = createDisplayOrderSchema(m)
+    expect(order.safeParse(Number.NaN).error?.issues[0].message).toBe(m.orderRequired)
+    expect(order.safeParse(1.5).error?.issues[0].message).toBe(m.orderWhole)
+    expect(order.safeParse(1001).error?.issues[0].message).toBe(m.orderRange)
+    expect(createImageUpdateSchema(m).safeParse({}).error?.issues[0].message).toBe(m.chooseChange)
   })
 })

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import { login } from '@/lib/api/auth'
 import { loginAction, logoutAction, registerAction } from '@/lib/auth/actions'
 import { readUser, SESSION_COOKIES, writeSession } from '@/lib/auth/cookies'
@@ -57,6 +58,21 @@ describe('loginAction', () => {
     expect(jar.getAll()).toEqual([])
   })
 
+  it('shows the wrong-credentials message in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/auth/login`, () => apiError(401, 'invalidCredentials', 'Invalid email or password.')))
+    await expect(loginAction(credentials)).resolves.toEqual({ ok: false, formError: ar.errors.invalidCredentials })
+  })
+
+  it('validates the input again on the server in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(loginAction({ email: ' ', password: '' })).resolves.toEqual({
+      ok: false,
+      fieldErrors: { email: ar.validation.emailRequired, password: ar.validation.passwordRequired },
+    })
+    expect(callCount('POST /api/auth/login')).toBe(0)
+  })
+
   it('validates the input again on the server without calling the API', async () => {
     await expect(loginAction({ email: ' ', password: '' })).resolves.toEqual({
       ok: false,
@@ -103,6 +119,15 @@ describe('registerAction', () => {
     expect(callCount('POST /api/auth/register')).toBe(1)
   })
 
+  it('validates the registration again on the server in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(registerAction({ ...newCustomer, password: 'abcdefgh' })).resolves.toEqual({
+      ok: false,
+      fieldErrors: { password: ar.validation.passwordDigit },
+    })
+    expect(callCount('POST /api/auth/register')).toBe(0)
+  })
+
   it('puts an existing email on the email field (AC7)', async () => {
     server.use(http.post(`${API}/api/auth/register`, () => apiError(409, 'emailAlreadyExists', 'Email already exists.')))
     await expect(registerAction(newCustomer)).resolves.toEqual({
@@ -110,6 +135,12 @@ describe('registerAction', () => {
       fieldErrors: { email: 'An account with this email already exists.' },
     })
     expect(jar.getAll()).toEqual([])
+  })
+
+  it('puts the existing-email message in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/auth/register`, () => apiError(409, 'emailAlreadyExists', 'Email already exists.')))
+    await expect(registerAction(newCustomer)).resolves.toEqual({ ok: false, fieldErrors: { email: ar.errors.emailAlreadyExists } })
   })
 
   it('validates every field on the server', async () => {

@@ -1,9 +1,11 @@
+import { adminEn } from '@/i18n/dictionaries/admin-en'
 import { parseId } from '@/lib/admin/id'
 
 // Image upload checks (specs/007-frontend-admin/data-model.md "Form models": Image upload `file`,
 // `colorId`, `isMain`; contracts/upload.md). Pure: the upload form uses `checkImageFile` for a
 // quick message before sending; the upload route uses `parseUploadFields` on what it received.
-// The API stays the authority on the file's content (`invalidImage`).
+// The API stays the authority on the file's content (`invalidImage`). Messages come in the visitor's
+// language (English by default).
 
 /** 5 MiB: the API's largest image. */
 export const MAX_IMAGE_BYTES = 5_242_880
@@ -15,10 +17,13 @@ export const IMAGE_EXTENSIONS: readonly string[] = ['.jpg', '.jpeg', '.png', '.w
 /** For the file input's `accept`. */
 export const IMAGE_ACCEPT = [...IMAGE_TYPES, ...IMAGE_EXTENSIONS].join(',')
 
-export const CHOOSE_IMAGE_MESSAGE = 'Choose an image to upload.'
-export const IMAGE_FILE_MESSAGE = 'Use a JPEG, PNG or WebP image of up to 5 MB.'
-export const IMAGE_COLOR_MESSAGE = "Choose one of the product's colors."
-const IS_MAIN_MESSAGE = 'Choose whether this image becomes the main one.'
+export type UploadMessages = typeof adminEn.images.validation
+
+const EN = adminEn.images.validation
+
+export const CHOOSE_IMAGE_MESSAGE = EN.chooseImage
+export const IMAGE_FILE_MESSAGE = EN.imageFile
+export const IMAGE_COLOR_MESSAGE = EN.imageColor
 
 export interface UploadFields {
   file: File
@@ -37,9 +42,9 @@ function hasImageExtension(name: string): boolean {
 }
 
 /** The browser's check before sending: the file message, or null when the file may be sent. */
-export function checkImageFile(file: File | null | undefined): string | null {
-  if (!file) return CHOOSE_IMAGE_MESSAGE
-  if (!hasImageType(file) || !hasImageExtension(file.name) || !hasImageSize(file)) return IMAGE_FILE_MESSAGE
+export function checkImageFile(file: File | null | undefined, m: UploadMessages = EN): string | null {
+  if (!file) return m.chooseImage
+  if (!hasImageType(file) || !hasImageExtension(file.name) || !hasImageSize(file)) return m.imageFile
   return null
 }
 
@@ -55,23 +60,23 @@ function parseIsMain(value: FormDataEntryValue | null): boolean | undefined {
   return undefined
 }
 
-function fileError(files: FormDataEntryValue[]): string | null {
+function fileError(files: FormDataEntryValue[], m: UploadMessages): string | null {
   const [file] = files
-  if (files.length !== 1 || typeof file === 'string') return CHOOSE_IMAGE_MESSAGE
-  return hasImageType(file) && hasImageSize(file) ? null : IMAGE_FILE_MESSAGE
+  if (files.length !== 1 || typeof file === 'string') return m.chooseImage
+  return hasImageType(file) && hasImageSize(file) ? null : m.imageFile
 }
 
 /** The route's check of the received form: one image file, an optional color id, the main flag. */
-export function parseUploadFields(form: FormData): UploadFieldsResult {
+export function parseUploadFields(form: FormData, m: UploadMessages = EN): UploadFieldsResult {
   const files = form.getAll('file')
   const colorId = parseColorId(form.get('colorId'))
   const isMain = parseIsMain(form.get('isMain'))
 
   const fieldErrors: Record<string, string> = {}
-  const fileMessage = fileError(files)
+  const fileMessage = fileError(files, m)
   if (fileMessage) fieldErrors.file = fileMessage
-  if (colorId === undefined) fieldErrors.colorId = IMAGE_COLOR_MESSAGE
-  if (isMain === undefined) fieldErrors.isMain = IS_MAIN_MESSAGE
+  if (colorId === undefined) fieldErrors.colorId = m.imageColor
+  if (isMain === undefined) fieldErrors.isMain = m.isMain
 
   if (fileMessage || colorId === undefined || isMain === undefined) return { ok: false, fieldErrors }
   return { ok: true, value: { file: files[0] as File, colorId, isMain } }

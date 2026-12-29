@@ -2,12 +2,16 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { getI18n } from '@/i18n/server'
 import { me } from '@/lib/api/auth'
 import { isApiError } from '@/lib/api/errors'
 import type { AuthUser } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 
-export const metadata: Metadata = { title: 'My account' }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return { title: t.account.title }
+}
 
 const RETURN_HERE = encodeURIComponent('/account')
 
@@ -26,19 +30,23 @@ async function loadUser(): Promise<AuthUser> {
 
 export default async function AccountPage() {
   if (!(await getSession())) redirect(`/login?returnUrl=${RETURN_HERE}`)
-  const user = await loadUser()
+  const [user, { t }] = await Promise.all([loadUser(), getI18n()])
 
   return (
     <section className="mx-auto flex w-full max-w-lg flex-col gap-6 py-6">
-      <h1 className="text-2xl font-semibold">My account</h1>
+      <h1 className="text-2xl font-semibold">{t.account.title}</h1>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 rounded-lg border p-5">
-        <dt className="text-muted-foreground">Name</dt>
-        <dd className="font-medium">{user.fullName}</dd>
-        <dt className="text-muted-foreground">Email</dt>
-        <dd className="font-medium break-all">{user.email}</dd>
+        <dt className="text-muted-foreground">{t.account.name}</dt>
+        <dd className="font-medium">
+          <bdi>{user.fullName}</bdi>
+        </dd>
+        <dt className="text-muted-foreground">{t.account.email}</dt>
+        <dd className="font-medium break-all">
+          <bdi>{user.email}</bdi>
+        </dd>
       </dl>
       <Button asChild variant="outline" className="self-start">
-        <Link href="/account/orders">My orders</Link>
+        <Link href="/account/orders">{t.account.myOrders}</Link>
       </Button>
     </section>
   )

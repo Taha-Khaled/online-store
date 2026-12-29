@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { adminApi, adminTest as test, expect, openAsAdmin } from './fixtures'
+import { adminApi, adminTest as test, expect, isolated, openAsAdmin } from './fixtures'
 
 // 007 US4 against the real API (spec AC 9). The database is fresh every run, so "Hoodies" under Men
 // cannot collide. Every category the test creates is tracked by `catalogCleanup` and deleted
@@ -35,7 +35,7 @@ test('create Hoodies under Men, rename it keeping its slug, refuse to delete Men
   await form.getByLabel('Parent').selectOption({ label: 'Men' })
   await expect(form.getByText('Slug: men-hoodies')).toBeVisible()
   await form.getByRole('button', { name: 'Create category' }).click()
-  await expect(form.getByRole('status')).toHaveText('Hoodies created with the slug men-hoodies.')
+  await expect(form.getByRole('status')).toHaveText(`${isolated('Hoodies')} created with the slug ${isolated('men-hoodies')}.`)
   const admin = await adminApi()
   const hoodies = await admin.categoryBySlug('men-hoodies').finally(() => admin.dispose())
   expect(hoodies?.name).toBe('Hoodies')
@@ -50,7 +50,7 @@ test('create Hoodies under Men, rename it keeping its slug, refuse to delete Men
   await expect(newName).toHaveAccessibleDescription('The slug stays men-hoodies.')
   await newName.fill('Hooded Tops')
   await tree(page).getByRole('button', { name: 'Save' }).click()
-  await expect(tree(page).getByRole('status')).toHaveText('Renamed to Hooded Tops. The slug stays men-hoodies.')
+  await expect(tree(page).getByRole('status')).toHaveText(`Renamed to ${isolated('Hooded Tops')}. The slug stays ${isolated('men-hoodies')}.`)
   await expect(treeItem(page, 'Hooded Tops')).toContainText('men-hoodies')
 
   // Men still has products and subcategories.

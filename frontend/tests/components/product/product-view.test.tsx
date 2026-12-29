@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ProductView } from '@/components/product/product-view'
 import { clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
 import { classicTShirt, productDetails } from '../../fixtures/catalog'
+import { renderWithI18n } from '../../helpers/i18n'
 
 function mainImageSrc() {
   return decodeURIComponent(screen.getByRole('img', { name: /Classic Cotton T-Shirt – / }).getAttribute('src') ?? '')
@@ -14,6 +15,25 @@ const sizeGroup = () => screen.getByRole('group', { name: 'Size' })
 const quantity = () => screen.getByRole('status', { name: 'Quantity' })
 const increase = () => screen.getByRole('button', { name: 'Increase quantity' })
 const decrease = () => screen.getByRole('button', { name: 'Decrease quantity' })
+
+describe('ProductView in Arabic', () => {
+  it('labels the pickers in Arabic, keeping color and size names as entered', async () => {
+    renderWithI18n(<ProductView product={classicTShirt} />, 'ar')
+    const colors = screen.getByRole('group', { name: 'اللون: Black' })
+    expect(within(colors).getByText('Black', { selector: 'bdi:not(.font-normal)' })).toBeInTheDocument()
+    const sizes = screen.getByRole('group', { name: 'المقاس' })
+    expect(screen.getByText('اختار المقاس الأول عشان تغير الكمية.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'زود الكمية' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'قلل الكمية' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'الكمية' })).toHaveTextContent('1')
+
+    await userEvent.click(within(colors).getByRole('radio', { name: 'White' }))
+    expect(within(sizes).getByRole('radio', { name: /^L\s*\(خلصان\)$/ })).toBeDisabled()
+    await userEvent.click(within(colors).getByRole('radio', { name: 'Black' }))
+    await userEvent.click(within(sizes).getByRole('radio', { name: 'M' }))
+    expect(screen.getByText('فاضل قطعة واحدة بس من المقاس ده.')).toBeInTheDocument()
+  })
+})
 
 describe('ProductView with classic-cotton-t-shirt (AC5)', () => {
   it('offers 3 colors and starts on Black with its image', () => {

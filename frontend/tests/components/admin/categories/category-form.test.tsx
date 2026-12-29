@@ -1,15 +1,17 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CategoryForm } from '@/components/admin/categories/category-form'
 import { createCategoryAction } from '@/lib/admin/categories/actions'
 import { CATEGORY_TREE } from '../../../fixtures/admin'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 vi.mock('@/lib/admin/categories/actions', () => ({ createCategoryAction: vi.fn() }))
 
 const create = vi.mocked(createCategoryAction)
 const nameInput = () => screen.getByLabelText('Name')
 const parent = () => screen.getByLabelText('Parent')
+const slugPreview = () => screen.getByText(/^Slug:/)
 const submit = () => userEvent.click(screen.getByRole('button', { name: 'Create category' }))
 
 beforeEach(() => {
@@ -25,11 +27,12 @@ describe('CategoryForm', () => {
   it('previews the slug the API will make (AC 9)', async () => {
     expect(screen.getByText('The slug is made from the name.')).toBeInTheDocument()
     await userEvent.type(nameInput(), 'Hoodies')
-    expect(screen.getByText('Slug: hoodies')).toBeInTheDocument()
+    expect(slugPreview()).toHaveTextContent('Slug: hoodies')
+    expect(within(slugPreview()).getByText('hoodies').tagName).toBe('BDI')
     await userEvent.selectOptions(parent(), 'Men')
-    expect(screen.getByText('Slug: men-hoodies')).toBeInTheDocument()
+    expect(slugPreview()).toHaveTextContent('Slug: men-hoodies')
     await userEvent.selectOptions(parent(), 'None')
-    expect(screen.getByText('Slug: hoodies')).toBeInTheDocument()
+    expect(slugPreview()).toHaveTextContent('Slug: hoodies')
   })
 
   it('creates a child category, shows the saved slug and clears the form', async () => {
@@ -80,5 +83,22 @@ describe('CategoryForm', () => {
     await userEvent.type(nameInput(), 'Kids')
     await submit()
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
+  })
+})
+
+describe('CategoryForm in Arabic', () => {
+  it('labels the form in Arabic, previews the slug and explains problems in Arabic', async () => {
+    cleanup()
+    renderWithI18n(<CategoryForm categories={CATEGORY_TREE} />, 'ar')
+    const form = screen.getByRole('form', { name: 'قسم جديد' })
+    expect(within(form).getByText('الرابط بيتعمل من الاسم.')).toBeInTheDocument()
+    expect(within(form).getByRole('option', { name: 'مفيش' })).toBeInTheDocument()
+    await userEvent.type(within(form).getByLabelText('الاسم'), 'Hoodies')
+    await userEvent.selectOptions(within(form).getByLabelText('القسم الرئيسي'), 'Men')
+    expect(within(form).getByText(/^الرابط:/)).toHaveTextContent('الرابط: men-hoodies')
+    await userEvent.clear(within(form).getByLabelText('الاسم'))
+    await userEvent.click(within(form).getByRole('button', { name: 'اعمل القسم' }))
+    expect(within(form).getByLabelText('الاسم')).toHaveAccessibleDescription('اكتب الاسم.')
+    expect(create).not.toHaveBeenCalled()
   })
 })

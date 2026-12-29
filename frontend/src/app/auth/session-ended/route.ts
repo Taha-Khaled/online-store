@@ -10,7 +10,8 @@ export function GET(request: NextRequest): NextResponse {
   const returnUrl = safeReturnUrl(request.nextUrl.searchParams.get('returnUrl'), '/')
   const login = returnUrl === '/' ? '/login' : `/login?returnUrl=${encodeURIComponent(returnUrl)}`
 
-  const response = NextResponse.redirect(new URL(login, request.url))
+  // A relative Location: behind a reverse proxy `request.url` holds the internal host, not the site's.
+  const response = new NextResponse(null, { status: 307, headers: { Location: login } })
   clearSession(response.cookies)
   response.headers.set('Cache-Control', 'no-store')
   return response

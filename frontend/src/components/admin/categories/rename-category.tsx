@@ -1,11 +1,13 @@
 'use client'
 
-import { type FormEvent, useState, useTransition } from 'react'
+import { type FormEvent, useMemo, useState, useTransition } from 'react'
 import type { PanelMessage } from '@/components/admin/variants/variants-table'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/i18n/client'
+import { interpolateNodes } from '@/i18n/format'
 import { renameCategoryAction } from '@/lib/admin/categories/actions'
-import { categoryNameSchema } from '@/lib/admin/categories/schema'
+import { createCategoryNameSchema } from '@/lib/admin/categories/schema'
 
 interface RenameCategoryProps {
   categoryId: number
@@ -21,6 +23,10 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const inputId = `category-rename-${categoryId}`
+  const { t, format } = useI18n()
+  const m = t.admin.categories.rename
+  const categoryNameSchema = useMemo(() => createCategoryNameSchema(t.admin.categories.validation), [t.admin.categories.validation])
+  const label = format(m.label, { name })
 
   const close = () => {
     setOpen(false)
@@ -40,7 +46,7 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
     startTransition(async () => {
       const result = await renameCategoryAction({ categoryId, name: parsed.data })
       if (result.ok) {
-        onResult({ kind: 'status', text: result.notice ?? `Renamed to ${parsed.data}.` })
+        onResult({ kind: 'status', text: result.notice ?? format(m.renamed, { name: parsed.data }) })
         setOpen(false)
         return
       }
@@ -51,29 +57,29 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
 
   if (!open) {
     return (
-      <Button variant="outline" size="sm" aria-label={`Rename ${name}`} onClick={() => setOpen(true)}>
-        Rename
+      <Button variant="outline" size="sm" aria-label={label} onClick={() => setOpen(true)}>
+        {m.open}
       </Button>
     )
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={`Rename ${name}`} className="flex flex-col gap-1.5">
+    <form onSubmit={onSubmit} noValidate aria-label={label} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <Input
           id={inputId}
           className="w-48"
-          aria-label={`New name for ${name}`}
+          aria-label={format(m.newName, { name })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error ${inputId}-note` : `${inputId}-note`}
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
         <Button type="submit" size="sm" disabled={pending}>
-          Save
+          {m.save}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={close}>
-          Cancel
+          {m.cancel}
         </Button>
       </div>
       {error && (
@@ -82,7 +88,7 @@ export function RenameCategory({ categoryId, name, slug, onResult }: Readonly<Re
         </p>
       )}
       <p id={`${inputId}-note`} className="text-sm text-muted-foreground">
-        The slug stays {slug}.
+        {interpolateNodes(m.slugStays, { slug: <bdi>{slug}</bdi> })}
       </p>
     </form>
   )

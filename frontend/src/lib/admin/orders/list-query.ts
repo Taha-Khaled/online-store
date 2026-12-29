@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import type { OrderStatus } from '@/lib/api/types'
 import { cairoDayStartUtc, addDays, isCairoDate } from '../cairo-dates'
-import { REVERSED_MESSAGE } from '../dashboard/range'
+import { adminEn } from '@/i18n/dictionaries/admin-en'
+import type { RangeMessages } from '../dashboard/range'
 
 // The admin order list's state lives in the URL (specs/007-frontend-admin/data-model.md "Form models"
 // Order filters `status`, `search`, `from`, `to` and "URL state" `/admin/orders`; research R11). Each
@@ -58,7 +59,8 @@ function toApi(query: AdminOrderListQuery): AdminOrderApiQuery {
   }
 }
 
-export function parseAdminOrderQuery(params: RawSearchParams): ParsedOrderList {
+/** Reads the list's state; the reversed-range message is in the admin's language (English by default). */
+export function parseAdminOrderQuery(params: RawSearchParams, messages: RangeMessages = adminEn.dateRange): ParsedOrderList {
   const query: AdminOrderListQuery = {
     status: statusSchema.parse(first(params, 'status')),
     search: searchSchema.parse(first(params, 'search')),
@@ -68,7 +70,7 @@ export function parseAdminOrderQuery(params: RawSearchParams): ParsedOrderList {
   }
   if (query.from && query.to && query.from > query.to) {
     const kept = { ...query, from: undefined, to: undefined }
-    return { query: kept, api: toApi(kept), rangeMessage: REVERSED_MESSAGE }
+    return { query: kept, api: toApi(kept), rangeMessage: messages.reversed }
   }
   return { query, api: toApi(query) }
 }

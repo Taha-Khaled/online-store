@@ -15,6 +15,8 @@ requireEnv('API_BASE_URL')
 const imagesBaseUrl = new URL(requireEnv('IMAGES_BASE_URL'))
 
 const nextConfig: NextConfig = {
+  // A self-contained server.js with only the packages it needs, deployed by .github/workflows/deploy-frontend.yml.
+  output: 'standalone',
   images: {
     remotePatterns: [new URL(`${imagesBaseUrl.origin}/images/**`)],
     dangerouslyAllowLocalIP: LOCAL_HOSTS.has(imagesBaseUrl.hostname),

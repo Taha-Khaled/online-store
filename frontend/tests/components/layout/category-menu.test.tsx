@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { CategoryMenu } from '@/components/layout/category-menu'
 import { categories } from '../../fixtures/catalog'
+import { renderWithI18n } from '../../helpers/i18n'
 
 function renderMenu() {
   render(
@@ -15,6 +16,13 @@ function renderMenu() {
 }
 
 describe('CategoryMenu', () => {
+  it('opens in Arabic, keeping category names as entered', async () => {
+    renderWithI18n(<CategoryMenu categories={categories} />, 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'الأقسام' }))
+    const nav = screen.getByRole('navigation', { name: 'الأقسام' })
+    expect(within(nav).getByRole('link', { name: 'Shoes' }).firstElementChild?.tagName).toBe('BDI')
+  })
+
   it('starts closed', () => {
     const button = renderMenu()
     expect(button).toHaveAttribute('aria-expanded', 'false')

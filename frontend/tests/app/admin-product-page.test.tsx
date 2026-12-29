@@ -1,11 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import EditProductPage, { metadata } from '@/app/admin/products/[id]/page'
+import EditProductPage, { generateMetadata } from '@/app/admin/products/[id]/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminImage, adminProduct } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { setAdminProducts } from '../msw/admin'
 import { apiError, callCount } from '../msw/handlers'
@@ -37,7 +38,7 @@ beforeEach(() => {
 describe('edit product page (US2)', () => {
   it('shows the status and the details form filled with the current values', async () => {
     render(await page('1'))
-    expect(metadata.title).toBe('Edit product')
+    expect((await generateMetadata()).title).toBe('Edit product')
     expect(screen.getByRole('heading', { level: 1, name: 'Classic Cotton T-Shirt' })).toBeInTheDocument()
     expect(screen.getByText('Men → T-Shirts · /products/classic-cotton-t-shirt')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent('Active')
@@ -81,5 +82,18 @@ describe('edit product page (US2)', () => {
   it('ends a session the API no longer accepts and comes back to the product', async () => {
     server.use(http.get('http://api.test/api/admin/products/:id', () => apiError(401, 'unauthorized', 'Authentication is required.')))
     await expect(redirectTarget(page('1'))).resolves.toBe('/auth/session-ended?returnUrl=%2Fadmin%2Fproducts%2F1')
+  })
+})
+
+describe('edit product page in Arabic', () => {
+  it('shows the title and sections in Arabic, keeping product data as entered', async () => {
+    jar.set('locale', 'ar')
+    expect((await generateMetadata()).title).toBe('تعديل المنتج')
+    renderWithI18n(await page('1'), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'Classic Cotton T-Shirt' }).firstElementChild?.tagName).toBe('BDI')
+    expect(screen.getByRole('link', { name: '→ المنتجات' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'البيانات' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'الأنواع' })).toBeInTheDocument()
+    expect(screen.getByText(/Men → T-Shirts/).tagName).toBe('BDI')
   })
 })

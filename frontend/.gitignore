@@ -7,9 +7,10 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 
-# env (only .env.example is committed)
+# env (only .env.example and .env.production, which holds no secrets, are committed)
 .env*
 !.env.example
+!.env.production
 
 # tests
 coverage/

@@ -2,6 +2,7 @@
 import { http } from 'msw'
 import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import { addVariantAction, deleteVariantAction, updateStockAction } from '@/lib/admin/variants/actions'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
@@ -216,5 +217,46 @@ describe('product id used in the return path', () => {
     await expect(redirectTarget(updateStockAction({ productId: 2_147_483_647, variantId: 11, stock: 5, version: 'v1' }))).resolves.toBe(
       '/auth/session-ended?returnUrl=%2Fadmin%2Fproducts%2F2147483647',
     )
+  })
+})
+
+describe('variant actions in Arabic', () => {
+  const m = ar.admin.variants
+
+  beforeEach(() => jar.set('locale', 'ar'))
+
+  it('explains add problems in Arabic', async () => {
+    expect(await addVariantAction({ productId: 1, colorId: 1, sizeId: 3, stock: 1 })).toEqual({ ok: false, message: m.messages.alreadyExists })
+    expect(await addVariantAction({ productId: 1, colorId: 1, sizeId: 3, stock: -1 })).toEqual({
+      ok: false,
+      message: ar.errors.validationFailed,
+      fieldErrors: { stock: m.validation.stockRange },
+    })
+    expect(await addVariantAction({ productId: 999, colorId: 2, sizeId: 3, stock: 1 })).toEqual({ ok: false, message: ar.admin.products.messages.gone })
+  })
+
+  it('explains a stock conflict and a missing variant in Arabic', async () => {
+    sellFromVariant(12, 2)
+    expect(await updateStockAction({ productId: 1, variantId: 12, stock: 50, version: 'v1' })).toMatchObject({
+      ok: false,
+      message: 'المخزون بقى 8 من ساعة ما فتحت الصفحة دي.',
+    })
+    expect(await updateStockAction({ productId: 1, variantId: 999, stock: 5, version: 'v1' })).toEqual({ ok: false, message: m.messages.gone })
+    expect(await updateStockAction({ productId: 1, variantId: 12, stock: 1.5, version: 'v1' })).toMatchObject({
+      fieldErrors: { stock: m.validation.stockWhole },
+    })
+  })
+
+  it('explains delete outcomes in Arabic', async () => {
+    expect(await deleteVariantAction({ productId: 1, variantId: 12 })).toEqual({ ok: false, message: m.messages.inUse })
+    expect(await deleteVariantAction({ productId: 0, variantId: 12 })).toEqual({ ok: false, message: ar.errors.generic })
+    expect(await deleteVariantAction({ productId: 999, variantId: 12 })).toEqual({ ok: false, message: ar.admin.products.messages.gone })
+    setAdminProducts([adminProduct({ variants: [adminVariant()] })])
+    expect(await deleteVariantAction({ productId: 1, variantId: 11 })).toEqual({ ok: true, notice: m.messages.lastVariant })
+  })
+
+  it('asks to try again in Arabic on a concurrent change', async () => {
+    server.use(http.delete(`${API}/api/admin/variants/:id`, () => apiError(409, 'stockChanged', 'Changed.')))
+    expect(await deleteVariantAction({ productId: 1, variantId: 11 })).toEqual({ ok: false, message: m.messages.tryAgain })
   })
 })

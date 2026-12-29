@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { loginSchema, registerSchema } from '@/lib/validation/auth-schemas'
+import { ar } from '@/i18n/dictionaries/ar'
+import { en } from '@/i18n/dictionaries/en'
+import { authSchemas, createPhoneSchema, loginSchema, registerSchema } from '@/lib/validation/auth-schemas'
 
 const valid = { fullName: 'Nour Ali', email: 'nour@example.com', phone: '+20100123', password: 'secret123' }
 
@@ -69,5 +71,56 @@ describe('loginSchema', () => {
   it('limits the password to 128 characters', () => {
     expect(loginSchema.safeParse({ email: 'a@b.c', password: 'x'.repeat(128) }).success).toBe(true)
     expect(loginSchema.safeParse({ email: 'a@b.c', password: 'x'.repeat(129) }).success).toBe(false)
+  })
+})
+
+describe('authSchemas (008 research R7)', () => {
+  const messages = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
+    result.error?.issues.map((issue) => [issue.path[0], issue.message])
+
+  it('builds the English schemas by default', () => {
+    expect(authSchemas(en.validation).loginSchema).toBe(loginSchema)
+    expect(authSchemas(en.validation).registerSchema).toBe(registerSchema)
+  })
+
+  it('builds each language once', () => {
+    expect(authSchemas(ar.validation)).toBe(authSchemas(ar.validation))
+  })
+
+  it('gives the login messages in Arabic', () => {
+    expect(messages(authSchemas(ar.validation).loginSchema.safeParse({ email: ' ', password: '' }))).toEqual([
+      ['email', ar.validation.emailRequired],
+      ['password', ar.validation.passwordRequired],
+    ])
+  })
+
+  it('gives the registration messages in Arabic, with the same rules', () => {
+    const result = authSchemas(ar.validation).registerSchema.safeParse({ fullName: 'A', email: 'nope', phone: '20a', password: 'abcdefgh' })
+    expect(messages(result)).toEqual([
+      ['fullName', ar.validation.fullNameMin],
+      ['email', ar.validation.emailFormat],
+      ['phone', ar.validation.phoneFormat],
+      ['password', ar.validation.passwordDigit],
+    ])
+    expect(authSchemas(ar.validation).registerSchema.safeParse(valid).success).toBe(true)
+  })
+
+  it.each([
+    [{ email: '' }, 'email', 'emailRequired'],
+    [{ email: `${'a'.repeat(251)}@b.com` }, 'email', 'emailMax'],
+    [{ fullName: 'a'.repeat(101) }, 'fullName', 'fullNameMax'],
+    [{ phone: '' }, 'phone', 'phoneRequired'],
+    [{ phone: '1'.repeat(21) }, 'phone', 'phoneMax'],
+    [{ password: 'abc1' }, 'password', 'passwordMin'],
+    [{ password: `a1${'x'.repeat(127)}` }, 'password', 'passwordMax'],
+    [{ password: '12345678' }, 'password', 'passwordLetter'],
+  ] as const)('uses the Arabic message for %j', (change, field, key) => {
+    const result = authSchemas(ar.validation).registerSchema.safeParse({ ...valid, ...change })
+    expect(result.error?.issues.find((issue) => issue.path[0] === field)?.message).toBe(ar.validation[key])
+  })
+
+  it('accepts ASCII digits only in the phone', () => {
+    expect(createPhoneSchema(en.validation).safeParse('+20100').success).toBe(true)
+    expect(createPhoneSchema(en.validation).safeParse('٠١٠٠').success).toBe(false)
   })
 })

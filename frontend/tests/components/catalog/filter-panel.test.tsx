@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FilterPanel } from '@/components/catalog/filter-panel'
 import { parseProductQuery } from '@/lib/catalog/product-query'
 import { filterOptions } from '../../fixtures/catalog'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -32,6 +33,29 @@ describe('FilterPanel', () => {
     renderPanel()
     expect(screen.getByLabelText('Minimum price')).toHaveAttribute('placeholder', 'From 400')
     expect(screen.getByLabelText('Maximum price')).toHaveAttribute('placeholder', 'To 2200')
+  })
+
+  it('labels every control in Arabic, keeping color and size names as entered', async () => {
+    renderWithI18n(<FilterPanel query={parseProductQuery({ color: shoes.colors[0].name })} options={shoes} />, 'ar')
+    const colors = screen.getByRole('group', { name: 'الألوان' })
+    expect(within(colors).getByText(shoes.colors[0].name).tagName).toBe('BDI')
+    expect(screen.getByRole('group', { name: 'المقاسات' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'السعر (جنيه)' })).toBeInTheDocument()
+    expect(screen.getByLabelText('أقل سعر')).toHaveAttribute('placeholder', 'من 400')
+    expect(screen.getByLabelText('أعلى سعر')).toHaveAttribute('placeholder', 'لحد 2200')
+    expect(screen.getByRole('checkbox', { name: 'المميز بس' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'امسح الفلاتر' })).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('أقل سعر'), '900')
+    await userEvent.type(screen.getByLabelText('أعلى سعر'), '100')
+    await userEvent.click(screen.getByRole('button', { name: 'طبق السعر' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('أقل سعر مينفعش يكون أكبر من أعلى سعر.')
+  })
+
+  it('falls back to Arabic hints when the category has no prices', () => {
+    renderWithI18n(<FilterPanel query={parseProductQuery({})} options={{ colors: [], sizes: [], minPrice: null, maxPrice: null }} />, 'ar')
+    expect(screen.getByLabelText('أقل سعر')).toHaveAttribute('placeholder', 'من')
+    expect(screen.getByLabelText('أعلى سعر')).toHaveAttribute('placeholder', 'لحد')
   })
 
   it('falls back to plain hints when the category has no prices', () => {

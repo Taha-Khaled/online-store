@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { CartLines } from '@/components/cart/cart-lines'
 import { lineView } from '../../fixtures/cart'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const top = lineView()
 const tee = lineView({ key: 'variant-102', variantId: 102, slug: 'classic-cotton-t-shirt', productName: 'Classic Cotton T-Shirt', quantity: 1, maxQuantity: 1 })
@@ -27,5 +28,12 @@ describe('CartLines', () => {
     render(<CartLines lines={[top, tee]} onRemove={vi.fn()} pendingKey={tee.key} />)
     expect(screen.getByRole('button', { name: 'Remove Basic Ribbed Top' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Remove Classic Cotton T-Shirt' })).toBeDisabled()
+  })
+})
+
+describe('CartLines in Arabic', () => {
+  it('names the list in Arabic', () => {
+    renderWithI18n(<CartLines lines={[top, tee]} />, 'ar')
+    expect(within(screen.getByRole('list', { name: 'منتجات السلة' })).getAllByRole('listitem')).toHaveLength(2)
   })
 })

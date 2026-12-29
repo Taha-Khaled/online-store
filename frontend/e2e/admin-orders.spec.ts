@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { adminApi, expect, openAsAdmin, placeOrderAsNewCustomer, submitLogin, test } from './fixtures'
+import { adminApi, expect, isolated, openAsAdmin, placeOrderAsNewCustomer, submitLogin, test } from './fixtures'
 
 // 007 US5 against the real API (spec AC 10, AC 11 dates and money). Orders are placed from Node by
 // new customers on Classic Denim Jeans Blue/M, a variant no other spec reads. The network guard is on
@@ -105,7 +105,7 @@ test("cancelling a Confirmed order puts the ordered quantity back in the variant
 
   await actions(page).getByRole('button', { name: 'Cancel' }).click()
   const dialog = page.getByRole('alertdialog', { name: 'Cancel this order?' })
-  await expect(dialog).toContainText(`Cancel order ${order.orderNumber}? The items go back to stock.`)
+  await expect(dialog).toContainText(`Cancel order ${isolated(order.orderNumber)}? The items go back to stock.`)
   await dialog.getByRole('button', { name: 'Cancel order' }).click()
   await expect(statusBadge(page)).toContainText('Cancelled')
   await expectButtons(page, [])

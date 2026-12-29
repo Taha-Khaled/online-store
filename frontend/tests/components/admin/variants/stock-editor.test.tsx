@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { StockEditor } from '@/components/admin/variants/stock-editor'
 import { updateStockAction } from '@/lib/admin/variants/actions'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 vi.mock('@/lib/admin/variants/actions', () => ({ updateStockAction: vi.fn() }))
 
@@ -129,5 +130,41 @@ describe('StockEditor', () => {
     await userEvent.dblClick(button('Save'))
     expect(action).toHaveBeenCalledTimes(1)
     finish({ ok: true })
+  })
+})
+
+describe('StockEditor in Arabic', () => {
+  const renderArabic = () =>
+    renderWithI18n(<StockEditor productId={2} variantId={31} variantLabel="Navy / L" stock={10} version="v1" onSaved={onSaved} />, 'ar')
+  const arabicInput = () => screen.getByRole('spinbutton', { name: 'مخزون Navy / L' })
+
+  it('saves and reports in Arabic', async () => {
+    action.mockResolvedValue({ ok: true })
+    renderArabic()
+    await userEvent.clear(arabicInput())
+    await userEvent.type(arabicInput(), '7')
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }))
+    expect(onSaved).toHaveBeenCalledWith('مخزون Navy / L اتحفظ: 7.')
+  })
+
+  it('explains a bad number in Arabic', async () => {
+    renderArabic()
+    await userEvent.clear(arabicInput())
+    await userEvent.type(arabicInput(), '2.5')
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('المخزون لازم يكون رقم صحيح.')
+    expect(action).not.toHaveBeenCalled()
+  })
+
+  it('offers the conflict choices in Arabic', async () => {
+    action.mockResolvedValue(conflict(8, 'v2'))
+    renderArabic()
+    await userEvent.clear(arabicInput())
+    await userEvent.type(arabicInput(), '50')
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('المخزون بقى 8 من ساعة ما فتحت الصفحة دي.')
+    expect(screen.getByRole('button', { name: 'احفظ 50 برضه' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'سيبه 8' }))
+    expect(arabicInput()).toHaveValue(8)
   })
 })

@@ -7,9 +7,9 @@ import type { PanelMessage } from '@/components/admin/variants/variants-table'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useT } from '@/i18n/client'
 import type { AdminActionResult } from '@/lib/admin/action-result'
 import { checkImageFile, IMAGE_ACCEPT } from '@/lib/admin/images/upload'
-import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { navigateTo } from '@/lib/browser/navigate'
 
 interface ImageUploadFormProps {
@@ -61,6 +61,9 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
   const sending = useRef(false)
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
+  const t = useT()
+  const images = t.admin.images
+  const m = images.upload
 
   const finish = (result: AdminActionResult | typeof SESSION_ENDED) => {
     if (result === SESSION_ENDED) {
@@ -69,7 +72,7 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
     }
     if (result.ok) {
       formRef.current?.reset()
-      onResult({ kind: 'status', text: 'Image uploaded.' })
+      onResult({ kind: 'status', text: m.uploaded })
       router.refresh()
       return
     }
@@ -84,7 +87,7 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
     onResult(null)
     const data = new FormData(event.currentTarget)
     const file = fileRef.current?.files?.[0]
-    const fileError = checkImageFile(file)
+    const fileError = checkImageFile(file, images.validation)
     if (fileError) {
       setErrors({ file: fileError })
       return
@@ -96,7 +99,7 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
     try {
       finish(await postUpload(productId, data))
     } catch {
-      onResult({ kind: 'alert', text: GENERIC_ERROR_MESSAGE })
+      onResult({ kind: 'alert', text: t.errors.generic })
     } finally {
       sending.current = false
       setPending(false)
@@ -104,9 +107,9 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate aria-label="Upload an image" className="grid items-start gap-3 sm:grid-cols-4">
+    <form ref={formRef} onSubmit={onSubmit} noValidate aria-label={m.label} className="grid items-start gap-3 sm:grid-cols-4">
       <div className="flex flex-col gap-1.5 sm:col-span-2">
-        <Label htmlFor="image-file">Image file</Label>
+        <Label htmlFor="image-file">{m.file}</Label>
         <Input
           ref={fileRef}
           id="image-file"
@@ -119,7 +122,7 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
         <FieldError field="file" errors={errors} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="image-color">Color</Label>
+        <Label htmlFor="image-color">{m.color}</Label>
         <NativeSelect
           id="image-color"
           name="colorId"
@@ -127,7 +130,7 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
           aria-invalid={errors.colorId ? true : undefined}
           aria-describedby={describedBy('colorId', errors)}
         >
-          <option value="">No color</option>
+          <option value="">{images.noColor}</option>
           {colors.map((color) => (
             <option key={color.id} value={color.id}>
               {color.name}
@@ -139,10 +142,10 @@ export function ImageUploadForm({ productId, colors, onResult }: Readonly<ImageU
       <div className="flex flex-col gap-3 sm:mt-6">
         <div className="flex items-center gap-2">
           <input id="image-main" name="isMain" type="checkbox" value="true" className="size-4 accent-primary" />
-          <Label htmlFor="image-main">Make main</Label>
+          <Label htmlFor="image-main">{m.makeMain}</Label>
         </div>
         <Button type="submit" disabled={pending}>
-          {pending ? 'Uploading…' : 'Upload image'}
+          {pending ? m.uploading : m.submit}
         </Button>
       </div>
     </form>

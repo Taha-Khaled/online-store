@@ -1,0 +1,83 @@
+name: Deploy frontend
+
+# Builds the Next.js frontend on GitHub and publishes it to MonsterASP with Web Deploy.
+# Secrets (from the site's .publishSettings): MONSTER_FE_HOST, MONSTER_FE_SITE, MONSTER_FE_USER, MONSTER_FE_PASSWORD.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Assemble the site
+        run: |
+          $site = Join-Path $env:RUNNER_TEMP 'site'
+          Copy-Item .next/standalone $site -Recurse
+          Copy-Item .next/static (Join-Path $site '.next/static') -Recurse
+          Copy-Item public (Join-Path $site 'public') -Recurse
+          Copy-Item .env.production, deploy/web.config $site
+          if (-not (Test-Path (Join-Path $site 'server.js'))) { throw 'server.js is missing from the standalone output.' }
+          "SITE_DIR=$site" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install Web Deploy
+        run: |
+          $msdeploy = 'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          if (-not (Test-Path $msdeploy)) { choco install webdeploy -y --no-progress }
+          if (-not (Test-Path $msdeploy)) { throw 'msdeploy.exe was not installed.' }
+          "MSDEPLOY=$msdeploy" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Publish to MonsterASP
+        env:
+          HOST: ${{ secrets.MONSTER_FE_HOST }}
+          SITE: ${{ secrets.MONSTER_FE_SITE }}
+          USER: ${{ secrets.MONSTER_FE_USER }}
+          PASSWORD: ${{ secrets.MONSTER_FE_PASSWORD }}
+        run: |
+          $endpoint = "https://$($env:HOST):8172/msdeploy.axd?site=$($env:SITE)"
+          & $env:MSDEPLOY `
+            '-verb:sync' `
+            "-source:contentPath=$($env:SITE_DIR)" `
+            "-dest:contentPath=$($env:SITE),computerName=$endpoint,userName=$($env:USER),password=$($env:PASSWORD),authType=Basic" `
+            '-enableRule:AppOffline' `
+            '-skip:Directory=\\logs$' `
+            '-allowUntrusted' `
+            '-retryAttempts:3'
+          if ($LASTEXITCODE -ne 0) { throw "msdeploy failed with exit code $LASTEXITCODE." }

@@ -4,11 +4,13 @@ import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import type { CategoryNode } from '@/lib/api/types'
 import { categoryHref } from '@/lib/catalog/product-query'
 
 /** "Categories" button that opens the category tree (one level of children). */
 export function CategoryMenu({ categories }: Readonly<{ categories: CategoryNode[] }>) {
+  const { header } = useT()
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -43,12 +45,12 @@ export function CategoryMenu({ categories }: Readonly<{ categories: CategoryNode
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        Categories
+        {header.categories}
         <ChevronDown aria-hidden="true" className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
       </Button>
       <nav
         id={panelId}
-        aria-label="Categories"
+        aria-label={header.categories}
         hidden={!open}
         className="absolute inset-x-0 top-full z-40 border-b bg-background shadow-md"
       >
@@ -56,13 +58,13 @@ export function CategoryMenu({ categories }: Readonly<{ categories: CategoryNode
           {categories.map((parent) => (
             <li key={parent.slug}>
               <Link href={categoryHref(parent.slug)} className="font-semibold hover:underline" onClick={() => setOpen(false)}>
-                {parent.name}
+                <bdi>{parent.name}</bdi>
               </Link>
               <ul className="mt-2 flex flex-col gap-1.5 text-sm text-muted-foreground">
                 {parent.children.map((child) => (
                   <li key={child.slug}>
                     <Link href={categoryHref(child.slug)} className="hover:text-foreground" onClick={() => setOpen(false)}>
-                      {child.name}
+                      <bdi>{child.name}</bdi>
                     </Link>
                   </li>
                 ))}

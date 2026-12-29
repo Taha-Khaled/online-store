@@ -8,6 +8,7 @@ import { MAX_IMAGE_BYTES, MAX_UPLOAD_BYTES } from '@/lib/admin/images/upload'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { ar } from '@/i18n/dictionaries/ar'
 import { adminProducts } from '../msw/admin'
 import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -301,5 +302,44 @@ describe('POST /admin/products/{id}/images/upload — forwarding to the API', ()
     await upload(formOf([['file', png(16, 'secret-name.png')]]))
     await upload(formOf([['file', png(16, 'secret-name.png', 'text/plain')]]))
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('upload route in Arabic', () => {
+  const m = ar.admin.images
+  const arabicCheck = ar.errors.validationFailed
+
+  beforeEach(() => jar.set('locale', 'ar'))
+
+  it('refuses another origin, a bad id and an unreadable body in Arabic', async () => {
+    await expectReply(await call({ headers: { origin: 'http://evil.test' } }), 403, { ok: false, message: m.messages.refused })
+    await expectReply(await call({ id: 'abc' }), 404, { ok: false, message: ar.admin.products.messages.gone })
+    await expectReply(await call({ headers: { 'content-length': undefined } }), 411, { ok: false, message: m.messages.unreadable })
+    await expectReply(await call({ headers: { 'content-length': String(MAX_UPLOAD_BYTES + 1) } }), 413, {
+      ok: false,
+      message: arabicCheck,
+      fieldErrors: { file: m.messages.tooLarge },
+    })
+  })
+
+  it('explains bad fields in Arabic', async () => {
+    await expectReply(await upload(formOf([['file', png(16, 'notes.txt', 'text/plain')], ['colorId', 'x'], ['isMain', 'maybe']])), 400, {
+      ok: false,
+      message: arabicCheck,
+      fieldErrors: { file: m.validation.imageFile, colorId: m.validation.imageColor, isMain: m.validation.isMain },
+    })
+  })
+
+  it("maps the API's answers to Arabic messages", async () => {
+    server.use(http.post(API_UPLOAD, () => apiError(400, 'invalidImage', 'Bad image.')))
+    await expectReply(await upload(formOf([['file', png()]])), 400, { ok: false, message: arabicCheck, fieldErrors: { file: m.messages.notImage } })
+    server.use(http.post(API_UPLOAD, () => apiError(409, 'imageConflict', 'Conflict.')))
+    await expectReply(await upload(formOf([['file', png()]])), 409, { ok: false, message: m.messages.tryAgain })
+    server.use(http.post(API_UPLOAD, () => apiError(401, 'unauthorized', 'Authentication is required.')))
+    await expectReply(await upload(formOf([['file', png()]])), 401, { ok: false, message: m.messages.sessionEnded, sessionEnded: true })
+    server.use(http.post(API_UPLOAD, () => apiError(500, 'internalError', 'Unexpected.')))
+    await expectReply(await upload(formOf([['file', png()]])), 502, { ok: false, message: ar.errors.generic })
+    server.use(http.post(API_UPLOAD, () => HttpResponse.error()))
+    await expectReply(await upload(formOf([['file', png()]])), 502, { ok: false, message: ar.errors.networkError })
   })
 })

@@ -7,6 +7,8 @@ import {
   toSaveProductInput,
 } from '@/lib/admin/products/schema'
 import { zodFieldErrors } from '@/lib/validation/field-errors'
+import { ar } from '@/i18n/dictionaries/ar'
+import { createProductSchema } from '@/lib/admin/products/schema'
 
 const valid = {
   name: ' Test Hoodie ',
@@ -99,5 +101,25 @@ describe('toSaveProductInput', () => {
 
   it('sends a typed slug as-is', () => {
     expect(toSaveProductInput(productSchema.parse({ ...valid, slug: ' test-hoodie ' })).slug).toBe('test-hoodie')
+  })
+})
+
+describe('product schema in Arabic', () => {
+  const m = ar.admin.products.validation
+  const schema = createProductSchema(m)
+  const valid = { name: 'Tee', slug: '', description: '', price: 10, categoryId: 4, isFeatured: false }
+  const errorsOf = (input: unknown) => {
+    const result = schema.safeParse(input)
+    return result.success ? {} : zodFieldErrors(result.error)
+  }
+
+  it('explains every rule in Arabic', () => {
+    expect(errorsOf({ ...valid, name: 'a', slug: 'Bad Slug', price: 10.555 })).toEqual({ name: m.nameMin, slug: m.slugFormat, price: m.priceDecimals })
+    expect(errorsOf({ ...valid, slug: 'x'.repeat(201) })).toEqual({ slug: 'الرابط ميزيدش عن 200 حرف.' })
+    expect(errorsOf({ ...valid, name: '!!', categoryId: undefined })).toEqual({ name: m.nameNeedsLetter, categoryId: m.categoryRequired })
+  })
+
+  it('is built once per dictionary', () => {
+    expect(createProductSchema(m)).toBe(schema)
   })
 })

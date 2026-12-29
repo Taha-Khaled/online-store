@@ -4,12 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect, unstable_rethrow } from 'next/navigation'
 import { z } from 'zod'
 import { getCart } from '@/lib/api/cart'
-import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
+import { getI18n } from '@/i18n/server'
+import { type ErrorMessages, friendlyMessage } from '@/lib/api/error-messages'
 import { type ApiError, isApiError } from '@/lib/api/errors'
 import { cancelOrder, placeOrder } from '@/lib/api/orders'
 import type { ActionResult } from '@/lib/cart/actions'
 import type { CartChangedDetails, CartItem, CartLineStatus, OrderDetails } from '@/lib/api/types'
-import { CHECKOUT_FIELDS, type CheckoutField, checkoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
+import { CHECKOUT_FIELDS, type CheckoutField, createCheckoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
 import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
 
 // Checkout (specs/006-frontend-shopping/contracts/server-actions.md "placeOrderAction"; research R9).
@@ -31,7 +32,6 @@ export type PlaceOrderFailure =
   | { ok: false; changedItems: ChangedItem[] }
 
 const CHECKOUT_PATH = '/checkout'
-const UNKNOWN_ITEM = 'An item'
 
 function refreshLayout(): void {
   revalidatePath('/', 'layout')
@@ -50,10 +50,11 @@ async function currentLines(): Promise<CartItem[]> {
 async function changedItems(details: unknown): Promise<ChangedItem[]> {
   const reported = (details as Partial<CartChangedDetails> | undefined)?.items ?? []
   const lines = await currentLines()
+  const unknownItem = (await getI18n()).t.common.anItem
   return reported.map(({ itemId, status, maxQuantity }) => {
     const line = lines.find((l) => l.itemId === itemId)
     return {
-      name: line?.productName ?? UNKNOWN_ITEM,
+      name: line?.productName ?? unknownItem,
       colorName: line?.colorName ?? null,
       sizeName: line?.sizeName ?? null,
       status,
@@ -62,10 +63,10 @@ async function changedItems(details: unknown): Promise<ChangedItem[]> {
   })
 }
 
-function validationFailure(error: ApiError): PlaceOrderFailure {
+function validationFailure(error: ApiError, errors: ErrorMessages): PlaceOrderFailure {
   const fieldErrors = apiFieldErrors(error.fieldErrors, CHECKOUT_FIELDS)
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
-  return { ok: false, formError: friendlyMessage(error.code) }
+  return { ok: false, formError: friendlyMessage(error.code, errors) }
 }
 
 async function checkoutFailure(error: unknown): Promise<PlaceOrderFailure> {
@@ -77,9 +78,10 @@ async function checkoutFailure(error: unknown): Promise<PlaceOrderFailure> {
     redirect('/cart?notice=empty')
   }
   if (error.code === 'cartChanged') return { ok: false, changedItems: await changedItems(error.details) }
-  if (error.code === 'validationFailed') return validationFailure(error)
+  const { errors } = (await getI18n()).t
+  if (error.code === 'validationFailed') return validationFailure(error, errors)
   // checkoutConflict → "Please try again."; anything else → the generic message.
-  return { ok: false, formError: friendlyMessage(error.code) }
+  return { ok: false, formError: friendlyMessage(error.code, errors) }
 }
 
 const cancelSchema = z.object({ orderId: z.number().int().min(1).max(2_147_483_647) })
@@ -90,7 +92,7 @@ const cancelSchema = z.object({ orderId: z.number().int().min(1).max(2_147_483_6
  */
 export async function cancelOrderAction(input: unknown): Promise<ActionResult> {
   const parsed = cancelSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, message: GENERIC_ERROR_MESSAGE }
+  if (!parsed.success) return { ok: false, message: (await getI18n()).t.errors.generic }
   const { orderId } = parsed.data
 
   try {
@@ -101,7 +103,7 @@ export async function cancelOrderAction(input: unknown): Promise<ActionResult> {
     // The status changed meanwhile (e.g. the admin confirmed it): show what it is now.
     if (error.code === 'orderCannotBeCancelled') refreshLayout()
     // orderConflict → "Please try again."; orderNotFound → "We couldn't find that order."
-    return { ok: false, message: friendlyMessage(error.code) }
+    return { ok: false, message: friendlyMessage(error.code, (await getI18n()).t.errors) }
   }
 
   refreshLayout()
@@ -110,7 +112,7 @@ export async function cancelOrderAction(input: unknown): Promise<ActionResult> {
 
 /** Places the order and goes to its confirmation; on failure returns what the form should show. */
 export async function placeOrderAction(input: unknown): Promise<PlaceOrderFailure> {
-  const parsed = checkoutSchema.safeParse(input)
+  const parsed = createCheckoutSchema((await getI18n()).t.validation).safeParse(input)
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors<CheckoutField>(parsed.error) }
 
   let order: OrderDetails

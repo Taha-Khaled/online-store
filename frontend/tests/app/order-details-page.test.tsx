@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import OrderPage, { metadata } from '@/app/account/orders/[id]/page'
+import OrderPage, { generateMetadata } from '@/app/account/orders/[id]/page'
+import { formatMoney } from '@/lib/format/money'
 import { writeSession } from '@/lib/auth/cookies'
 import { authResponse, customerUser } from '../fixtures/auth'
 import { pendingOrder } from '../fixtures/orders'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -30,7 +32,7 @@ beforeEach(() => {
 describe('order details page', () => {
   it('shows the order with its details', async () => {
     render(await page(String(pendingOrder.id)))
-    expect(metadata.title).toBe('Order details')
+    expect((await generateMetadata()).title).toBe('Order details')
     expect(screen.getByRole('heading', { level: 1, name: 'Order ORD-0009' })).toBeInTheDocument()
     expect(screen.queryByText(/Thank you/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'All orders' })).toHaveAttribute('href', '/account/orders')
@@ -43,6 +45,18 @@ describe('order details page', () => {
     expect(thanks).toHaveTextContent(/You'll pay EGP.650\.00 in cash when it arrives\./)
     expect(screen.getByRole('link', { name: 'Keep shopping' })).toHaveAttribute('href', '/products')
     expect(screen.getByRole('link', { name: 'See all orders' })).toHaveAttribute('href', '/account/orders')
+  })
+
+  it('thanks the customer in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    expect((await generateMetadata()).title).toBe('تفاصيل الطلب')
+    renderWithI18n(await page(String(pendingOrder.id), { placed: '1' }), 'ar')
+    const thanks = screen.getByRole('status')
+    expect(thanks).toHaveTextContent('شكرًا! طلبك ORD-0009 اتسجل.')
+    expect(screen.getByText(formatMoney(650, 'ar'), { normalizer: (text) => text, selector: 'bdi' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'طلب ORD-0009' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'كل الطلبات' })).toHaveAttribute('href', '/account/orders')
+    expect(screen.getByRole('link', { name: 'شوف كل الطلبات' })).toHaveAttribute('href', '/account/orders')
   })
 
   it('shows no thank-you for any other placed value', async () => {

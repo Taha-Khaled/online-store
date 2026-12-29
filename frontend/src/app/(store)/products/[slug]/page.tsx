@@ -4,12 +4,12 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import type { CartMode } from '@/components/product/add-to-cart'
 import { ProductView } from '@/components/product/product-view'
+import { getI18n } from '@/i18n/server'
 import { getProduct } from '@/lib/api/catalog'
 import type { ProductDetails } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 import { categoryHref } from '@/lib/catalog/product-query'
 import { getConfig } from '@/lib/config'
-import { formatMoney } from '@/lib/format/money'
 import { withAbsoluteImageUrls } from '@/lib/images'
 import { metaDescription } from '@/lib/seo'
 
@@ -37,22 +37,26 @@ async function cartMode(): Promise<CartMode> {
 }
 
 export default async function ProductPage({ params }: Readonly<ProductPageProps>) {
-  const [product, mode] = await Promise.all([params.then(({ slug }) => loadProduct(slug)), cartMode()])
+  const [product, mode, { t, money }] = await Promise.all([params.then(({ slug }) => loadProduct(slug)), cartMode(), getI18n()])
   const { category } = product
 
   return (
     <ProductView product={withAbsoluteImageUrls(product, getConfig().imagesBaseUrl)} cartMode={mode}>
       <div className="flex flex-col gap-3">
-        <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-          <span>{category.parentName}</span>
+        <nav aria-label={t.catalog.breadcrumb} className="text-sm text-muted-foreground">
+          <bdi>{category.parentName}</bdi>
           <span aria-hidden="true"> / </span>
           <Link href={categoryHref(category.slug)} className="hover:text-foreground hover:underline">
-            {category.name}
+            <bdi>{category.name}</bdi>
           </Link>
         </nav>
-        <h1 className="text-2xl font-semibold sm:text-3xl">{product.name}</h1>
-        <p className="text-xl font-semibold">{formatMoney(product.price)}</p>
-        <p className="whitespace-pre-line text-muted-foreground">{product.description}</p>
+        <h1 className="text-2xl font-semibold sm:text-3xl">
+          <bdi>{product.name}</bdi>
+        </h1>
+        <p className="text-xl font-semibold">{money(product.price)}</p>
+        <p className="whitespace-pre-line text-muted-foreground">
+          <bdi>{product.description}</bdi>
+        </p>
       </div>
     </ProductView>
   )

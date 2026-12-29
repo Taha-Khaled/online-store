@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { newVariantSchema, stockEditSchema } from '@/lib/admin/variants/schema'
 import { zodFieldErrors } from '@/lib/validation/field-errors'
+import { ar } from '@/i18n/dictionaries/ar'
+import { createNewVariantSchema, createStockEditSchema } from '@/lib/admin/variants/schema'
 
 const errors = (result: { success: boolean; error?: Parameters<typeof zodFieldErrors>[0] }) =>
   result.success ? {} : zodFieldErrors(result.error!)
@@ -32,5 +34,16 @@ describe('stockEditSchema (data-model.md "Form models" Stock edit)', () => {
   it('needs a variant id, a stock and the loaded version', () => {
     expect(errors(stockEditSchema.safeParse({ variantId: 11, stock: 5, version: 'v1' }))).toEqual({})
     expect(Object.keys(errors(stockEditSchema.safeParse({ variantId: 0, stock: 5, version: '' })))).toEqual(['variantId', 'version'])
+  })
+})
+
+describe('variant schemas in Arabic', () => {
+  const m = ar.admin.variants.validation
+
+  it('explains every rule in Arabic', () => {
+    const add = createNewVariantSchema(m).safeParse({ stock: 10_001 })
+    expect(add.success ? {} : zodFieldErrors(add.error)).toEqual({ colorId: m.colorRequired, sizeId: m.sizeRequired, stock: m.stockRange })
+    const edit = createStockEditSchema(m).safeParse({ variantId: 1, stock: undefined, version: 'v1' })
+    expect(edit.success ? {} : zodFieldErrors(edit.error)).toEqual({ stock: m.stockRequired })
   })
 })

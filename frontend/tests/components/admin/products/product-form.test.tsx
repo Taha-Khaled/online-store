@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProductForm, SAVED_MESSAGE, SLUG_KEPT_MESSAGE } from '@/components/admin/products/product-form'
 import { createProductAction, updateProductAction } from '@/lib/admin/products/actions'
 import { CATEGORY_TREE } from '../../../fixtures/admin'
+import { ar } from '@/i18n/dictionaries/ar'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 vi.mock('@/lib/admin/products/actions', () => ({ createProductAction: vi.fn(), updateProductAction: vi.fn() }))
 
@@ -38,7 +40,9 @@ describe('ProductForm — create', () => {
     render(<ProductForm categories={CATEGORY_TREE} />)
     expect(screen.getByText('Leave empty to generate it from the name.')).toBeInTheDocument()
     await userEvent.type(field('Name'), 'Café  Crème--Tee')
-    expect(screen.getByText('Leave empty to use: cafe-creme-tee')).toBeInTheDocument()
+    const preview = screen.getByText(/^Leave empty to use:/)
+    expect(preview).toHaveTextContent('Leave empty to use: cafe-creme-tee')
+    expect(within(preview).getByText('cafe-creme-tee').tagName).toBe('BDI')
     await userEvent.type(field('Slug (optional)'), 'my-tee')
     expect(screen.queryByText(/Leave empty/)).not.toBeInTheDocument()
   })
@@ -164,5 +168,31 @@ describe('ProductForm — edit', () => {
     render(<ProductForm categories={CATEGORY_TREE} product={{ id: 1, values: current }} />)
     await submit('Save details')
     expect(await screen.findByRole('alert')).toHaveTextContent('This product no longer exists.')
+  })
+})
+
+describe('ProductForm in Arabic', () => {
+  it('labels the create form in Arabic and explains problems in Arabic', async () => {
+    renderWithI18n(<ProductForm categories={CATEGORY_TREE} />, 'ar')
+    expect(screen.getByRole('form', { name: 'بيانات المنتج' })).toBeInTheDocument()
+    expect(screen.getByText('سيبه فاضي عشان يتعمل من الاسم.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('الاسم'), 'Tee')
+    expect(screen.getByText(/^سيبه فاضي عشان يبقى:/)).toHaveTextContent('سيبه فاضي عشان يبقى: tee')
+    await userEvent.click(screen.getByRole('button', { name: 'اعمل المنتج' }))
+    expect(screen.getByLabelText('السعر (جنيه)')).toHaveAccessibleDescription(ar.admin.products.validation.priceRequired)
+    expect(screen.getByLabelText('القسم')).toHaveAccessibleDescription(ar.admin.products.validation.categoryRequired)
+    expect(screen.getByRole('option', { name: 'اختار القسم' })).toBeInTheDocument()
+    expect(screen.getByLabelText('مميز')).not.toBeChecked()
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('saves in Arabic and keeps the current slug', async () => {
+    update.mockResolvedValue({ ok: true })
+    renderWithI18n(<ProductForm categories={CATEGORY_TREE} product={{ id: 1, values: current }} />, 'ar')
+    await userEvent.clear(screen.getByLabelText('الرابط (اختياري)'))
+    expect(screen.getByText('الرابط الحالي هيفضل زي ما هو.')).toBeInTheDocument()
+    expect(screen.getByLabelText('الوصف')).toHaveValue('Soft cotton tee.')
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ البيانات' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('بيانات المنتج اتحفظت.')
   })
 })

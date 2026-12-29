@@ -6,6 +6,7 @@ import {
   REVERSED_MESSAGE,
   TOO_LONG_MESSAGE,
 } from '@/lib/admin/dashboard/range'
+import { ar } from '@/i18n/dictionaries/ar'
 
 // 3 Dec 2026, 10:00 in Cairo (UTC+2).
 const NOW = new Date('2026-12-03T08:00:00Z')
@@ -70,5 +71,13 @@ describe('checkRange (366 days at most, as the API measures in UTC)', () => {
     // 1 Jan – 1 Jan next year: 366 days, crossing the April and October changes.
     expect(checkRange({ from: '2026-01-01', to: '2027-01-01' }).ok).toBe(true)
     expect(checkRange({ from: '2026-01-01', to: '2027-01-02' }).ok).toBe(false)
+  })
+})
+
+describe('range messages in Arabic', () => {
+  it('explains a reversed or too long range in the language given', () => {
+    expect(checkRange({ from: '2026-12-10', to: '2026-12-01' }, ar.admin.dateRange)).toMatchObject({ ok: false, message: ar.admin.dateRange.reversed })
+    expect(checkRange({ from: '2025-01-01', to: '2026-12-03' }, ar.admin.dateRange)).toMatchObject({ ok: false, message: 'الفترة متزيدش عن 366 يوم.' })
+    expect(parseDashboardRange({ from: '2026-12-10', to: '2026-12-01' }, NOW, ar.admin.dateRange)).toMatchObject({ message: ar.admin.dateRange.reversed })
   })
 })

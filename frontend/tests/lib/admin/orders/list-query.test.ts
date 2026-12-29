@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { REVERSED_MESSAGE } from '@/lib/admin/dashboard/range'
 import { adminOrdersHref, parseAdminOrderQuery, type AdminOrderListQuery } from '@/lib/admin/orders/list-query'
+import { ar } from '@/i18n/dictionaries/ar'
 
 const DEFAULTS: AdminOrderListQuery = { status: undefined, search: undefined, from: undefined, to: undefined, page: 1 }
 
@@ -83,5 +84,11 @@ describe('adminOrdersHref', () => {
     const query: AdminOrderListQuery = { status: 'Shipped', search: 'x@y.z', from: '2026-03-01', to: '2026-04-01', page: 4 }
     const params = Object.fromEntries(new URL(adminOrdersHref(query), 'http://store').searchParams)
     expect(parseAdminOrderQuery(params).query).toEqual(query)
+  })
+})
+
+describe('order list query in Arabic', () => {
+  it('explains a reversed range in Arabic', () => {
+    expect(parseAdminOrderQuery({ from: '2026-04-10', to: '2026-04-01' }, ar.admin.dateRange).rangeMessage).toBe(ar.admin.dateRange.reversed)
   })
 })

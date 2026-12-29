@@ -1,12 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CartPage, { metadata } from '@/app/(store)/cart/page'
+import CartPage, { generateMetadata } from '@/app/(store)/cart/page'
+import { formatMoney } from '@/lib/format/money'
 import { writeSession } from '@/lib/auth/cookies'
 import { addToGuestCart, clearGuestCart } from '@/lib/cart/guest-cart-store'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { cartItem, RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../fixtures/cart'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -27,7 +29,7 @@ beforeEach(() => {
 
 describe('cart page', () => {
   it('is titled "Your cart"', async () => {
-    expect(metadata.title).toBe('Your cart')
+    expect((await generateMetadata()).title).toBe('Your cart')
     render(await page())
     expect(screen.getByRole('heading', { level: 1, name: 'Your cart' })).toBeInTheDocument()
   })
@@ -64,6 +66,20 @@ describe('cart page', () => {
     expect(valueOf('Total')).toHaveTextContent(/EGP.650\.00/)
     expect(screen.getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout')
     expect(screen.getByRole('button', { name: 'Remove Basic Ribbed Top' })).toBeInTheDocument()
+  })
+
+  it('is in Arabic for an Arabic visitor, with the totals in Arabic digits', async () => {
+    jar.set('locale', 'ar')
+    writeSession(jar, authResponse(customerUser))
+    setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
+    expect((await generateMetadata()).title).toBe('سلتك')
+    renderWithI18n(await page({ notice: 'unavailable' }), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'سلتك' })).toBeInTheDocument()
+    expect(screen.getByText('فيه منتجات في سلتك محتاجة تراجعها قبل ما تكمل الطلب.')).toHaveAttribute('role', 'status')
+    expect(valueOf('المجموع')?.textContent).toBe(formatMoney(600, 'ar'))
+    expect(valueOf('الإجمالي')?.textContent).toBe(formatMoney(650, 'ar'))
+    expect(screen.getByRole('link', { name: 'كمل الطلب' })).toHaveAttribute('href', '/checkout')
+    expect(screen.getByRole('button', { name: 'حذف Basic Ribbed Top' })).toBeInTheDocument()
   })
 
   it("shows a customer's empty server cart", async () => {

@@ -1,11 +1,14 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminOrderPage, { metadata } from '@/app/admin/orders/[id]/page'
+import AdminOrderPage, { generateMetadata } from '@/app/admin/orders/[id]/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminOrder } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { formatCairoDate } from '@/lib/format/date'
+import { formatMoney } from '@/lib/format/money'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { setAdminOrders } from '../msw/admin'
 import { apiError, callCount } from '../msw/handlers'
@@ -37,7 +40,7 @@ describe('admin order details page (US5)', () => {
       }),
     ])
     render(await page('8'))
-    expect(metadata.title).toBe('Order details')
+    expect((await generateMetadata()).title).toBe('Order details')
     expect(screen.getByRole('heading', { level: 1, name: 'Order ORD-0008' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← All orders' })).toHaveAttribute('href', '/admin/orders')
 
@@ -84,5 +87,30 @@ describe('admin order details page (US5)', () => {
   it('ends a session the API no longer accepts and comes back to the order', async () => {
     server.use(http.get('http://api.test/api/admin/orders/:id', () => apiError(401, 'unauthorized', 'Authentication is required.')))
     await expect(redirectTarget(page('8'))).resolves.toBe('/auth/session-ended?returnUrl=%2Fadmin%2Forders%2F8')
+  })
+})
+
+describe('admin order details page in Arabic', () => {
+  it('shows the order in Arabic, keeping customer data and products as entered', async () => {
+    jar.set('locale', 'ar')
+    setAdminOrders([adminOrder({ notes: 'Ring twice' })])
+    expect((await generateMetadata()).title).toBe('تفاصيل الطلب')
+    renderWithI18n(await page('8'), 'ar')
+    expect(screen.getByRole('link', { name: '→ كل الطلبات' })).toHaveAttribute('href', '/admin/orders')
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveTextContent('طلب ORD-0008')
+    expect(within(heading).getByText('ORD-0008').tagName).toBe('BDI')
+    expect(screen.getByText('اتعمل في')).toBeInTheDocument()
+    expect(screen.getByText('آخر تحديث')).toBeInTheDocument()
+    expect(screen.getAllByText(formatCairoDate('2026-11-25T09:00:00Z', 'ar'))).toHaveLength(2)
+    const items = screen.getByRole('region', { name: 'المنتجات' })
+    expect(within(items).getByText('Classic Cotton T-Shirt').tagName).toBe('BDI')
+    expect(items.textContent).toContain(formatMoney(700, 'ar'))
+    expect(within(screen.getByRole('region', { name: 'العميل' })).getByText('customer@store.local').tagName).toBe('BDI')
+    const shipping = screen.getByRole('region', { name: 'الشحن لـ' })
+    expect(within(shipping).getByText('12 Tahrir Street, Downtown').tagName).toBe('BDI')
+    expect(within(shipping).getByText('ملاحظات:')).toBeInTheDocument()
+    expect(within(shipping).getByText('Ring twice').tagName).toBe('BDI')
+    expect(screen.getByRole('button', { name: 'أكد' })).toBeInTheDocument()
   })
 })
