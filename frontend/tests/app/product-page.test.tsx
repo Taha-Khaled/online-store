@@ -25,6 +25,7 @@ describe('product page in Arabic', () => {
     jar.set('locale', 'ar')
     renderWithI18n(await ProductPage(params('classic-cotton-t-shirt')), 'ar')
     expect(screen.getByRole('heading', { level: 1, name: 'Classic Cotton T-Shirt' }).firstElementChild?.tagName).toBe('BDI')
+    expect(screen.getByText('Classic Cotton T-Shirt from the seed catalog.').tagName).toBe('BDI')
     expect(screen.getByText(formatMoney(350, 'ar'), { normalizer: (text) => text })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'مسار الصفحة' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'T-Shirts' })).toHaveAttribute('href', '/products?category=men-t-shirts')

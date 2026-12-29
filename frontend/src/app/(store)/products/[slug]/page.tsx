@@ -54,7 +54,9 @@ export default async function ProductPage({ params }: Readonly<ProductPageProps>
           <bdi>{product.name}</bdi>
         </h1>
         <p className="text-xl font-semibold">{money(product.price)}</p>
-        <p className="whitespace-pre-line text-muted-foreground">{product.description}</p>
+        <p className="whitespace-pre-line text-muted-foreground">
+          <bdi>{product.description}</bdi>
+        </p>
       </div>
     </ProductView>
   )
