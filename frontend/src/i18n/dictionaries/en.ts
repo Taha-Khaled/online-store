@@ -60,6 +60,11 @@ export const en = {
   },
   errorPage: {
     title: 'Something went wrong',
+    notFoundTitle: 'Page not found',
+    notFoundBody: "We couldn't find the page you were looking for.",
+    browseProducts: 'Browse products',
+    notAllowedTitle: 'Not allowed',
+    notAllowedBody: "You don't have access to this page.",
   },
   home: {
     heroTitle: 'Clothes and shoes for every day',

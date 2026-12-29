@@ -69,6 +69,11 @@ export const ar: Dictionary = {
   },
   errorPage: {
     title: 'حصلت مشكلة',
+    notFoundTitle: 'الصفحة مش موجودة',
+    notFoundBody: 'مقدرناش نلاقي الصفحة اللي بتدور عليها.',
+    browseProducts: 'اتفرج على المنتجات',
+    notAllowedTitle: 'مش مسموح',
+    notAllowedBody: 'مش مسموحلك تفتح الصفحة دي.',
   },
   home: {
     heroTitle: 'لبس وجزم لكل يوم',
