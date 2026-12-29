@@ -26,7 +26,7 @@ export function DateRangeForm({ action, from, to, error }: Readonly<DateRangeFor
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     const data = new FormData(event.currentTarget)
-    const result = checkRange({ from: String(data.get('from')), to: String(data.get('to')) })
+    const result = checkRange({ from: String(data.get('from')), to: String(data.get('to')) }, m)
     if (result.ok) {
       setProblem(undefined)
       return

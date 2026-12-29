@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminDashboardPage, { metadata } from '@/app/admin/page'
+import AdminDashboardPage, { generateMetadata } from '@/app/admin/page'
+import { ar } from '@/i18n/dictionaries/ar'
+import { formatMoney } from '@/lib/format/money'
 import { writeSession } from '@/lib/auth/cookies'
 import { REVERSED_MESSAGE } from '@/lib/admin/dashboard/range'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -40,11 +43,52 @@ afterEach(() => {
   server.events.removeAllListeners()
 })
 
+describe('admin dashboard page in Arabic', () => {
+  beforeEach(() => jar.set('locale', 'ar'))
+
+  it('shows the title, figures and lists in Arabic, keeping product data as entered', async () => {
+    renderWithI18n(await page(), 'ar')
+    expect((await generateMetadata()).title).toBe('الرئيسية')
+    expect(screen.getByRole('heading', { level: 1, name: 'الرئيسية' })).toBeInTheDocument()
+    expect(screen.getByText('الإيرادات').nextSibling?.textContent).toBe(formatMoney(5200, 'ar'))
+    expect(screen.getByRole('link', { name: 'مستني التأكيد، طلبين' })).toBeInTheDocument()
+    const bestSellers = screen.getByRole('region', { name: 'الأكتر مبيعًا' })
+    expect(bestSellers).toHaveTextContent('Classic Cotton T-Shirt')
+    expect(bestSellers).toHaveTextContent('اتباع')
+    expect(screen.getByRole('region', { name: 'مخزون قليل' })).toHaveTextContent('فاضل')
+  })
+
+  it('explains a reversed range in Arabic', async () => {
+    renderWithI18n(await page({ from: '2026-12-10', to: '2026-12-01' }), 'ar')
+    expect(screen.getByRole('alert')).toHaveTextContent(ar.admin.dateRange.reversed)
+  })
+
+  it('shows empty lists in Arabic', async () => {
+    server.use(
+      http.get(`${API}/api/admin/dashboard`, () =>
+        HttpResponse.json({
+          from: '2026-11-03T22:00:00Z',
+          to: '2026-12-03T22:00:00Z',
+          totalRevenue: 0,
+          totalOrders: 0,
+          ordersByStatus: { pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 },
+          bestSellers: [],
+          lowStockVariants: [],
+        }),
+      ),
+    )
+    renderWithI18n(await page(), 'ar')
+    expect(screen.getByText('مفيش مبيعات في الفترة دي.')).toBeInTheDocument()
+    expect(screen.getByText('مفيش أنواع مخزونها قليل.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'اتلغى، مفيش طلبات' })).toBeInTheDocument()
+  })
+})
+
 describe('admin dashboard page (US1)', () => {
   it('asks the API for the last 30 Cairo days as a UTC range and shows the figures (AC 1)', async () => {
     const seen = captureDashboardQuery()
     render(await page())
-    expect(metadata.title).toBe('Dashboard')
+    expect((await generateMetadata()).title).toBe('Dashboard')
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(seen).toEqual({ from: '2026-11-03T22:00:00.000Z', to: '2026-12-03T22:00:00.000Z' })
     expect(screen.getByLabelText('From')).toHaveValue('2026-11-04')
