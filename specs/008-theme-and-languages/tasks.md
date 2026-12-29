@@ -122,8 +122,8 @@ light, no flash (quickstart step 6).
 
 ## Phase 6: Polish
 
-- [ ] T030 Contrast review in both themes and languages (quickstart step 7, FR-017/SC-005); fix any token or badge colours in `src/app/globals.css` and the affected components; tests for any changed component
-- [ ] T031 Full verification: `tsc`, lint, full Vitest with coverage (≥ 80% lines and branches on changed files, report the numbers), all Playwright specs; walk [quickstart.md](quickstart.md); fix gaps found
+- [X] T030 Contrast review in both themes and languages (quickstart step 7, FR-017/SC-005); fix any token or badge colours in `src/app/globals.css` and the affected components; tests for any changed component
+- [X] T031 Full verification: `tsc`, lint, full Vitest with coverage (≥ 80% lines and branches on changed files, report the numbers), all Playwright specs; walk [quickstart.md](quickstart.md); fix gaps found
 
 ---
 
