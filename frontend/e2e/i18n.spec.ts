@@ -1,42 +1,7 @@
-import type { BrowserContext, Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, expectArabic, expectNoEnglishUi, test, useArabic } from './fixtures'
 
 // 008 US1 (SC-001): Arabic chosen by the switch or by Accept-Language, remembered in the `locale`
 // cookie, shown right to left, and a full purchase in Arabic with no English UI words.
-
-const BRAND = 'Store'
-
-async function expectArabic(page: Page) {
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
-}
-
-async function useArabic(context: BrowserContext, baseURL: string | undefined) {
-  await context.addCookies([{ name: 'locale', value: 'ar', url: baseURL }])
-}
-
-/**
- * Latin words left in the header, main and footer once data is removed: data values sit in `<bdi>`
- * (FR-012) and the switch shows English in its own name (`lang="en"`); the brand name is data too.
- */
-async function englishUiWords(page: Page): Promise<string[]> {
-  const text = await page.evaluate(() =>
-    ['header', 'main', 'footer']
-      .flatMap((tag) => [...document.querySelectorAll(tag)])
-      .map((region) => {
-        const copy = region.cloneNode(true) as HTMLElement
-        copy.querySelectorAll('bdi, [lang="en"], script, style').forEach((node) => node.remove())
-        return copy.textContent ?? ''
-      })
-      .join(' '),
-  )
-  return (text.match(/[A-Za-z]{2,}/g) ?? []).filter((word) => word !== BRAND)
-}
-
-async function expectNoEnglishUi(page: Page) {
-  await expectArabic(page)
-  expect(await englishUiWords(page), `English UI words on ${page.url()}`).toEqual([])
-}
 
 test('the switch shows Arabic right to left, kept across pages and in a new context with the cookie', async ({ page, browser, baseURL }) => {
   await page.goto('/')

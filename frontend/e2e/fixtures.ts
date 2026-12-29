@@ -1,5 +1,5 @@
 import { crc32, deflateSync } from 'node:zlib'
-import { type APIRequestContext, test as base, expect, type Page, request } from '@playwright/test'
+import { type APIRequestContext, type BrowserContext, test as base, expect, type Page, request } from '@playwright/test'
 
 export const API_ORIGIN = 'http://localhost:5103'
 
@@ -424,5 +424,49 @@ export const adminTest = test.extend<{ catalogCleanup: CatalogCleanup }>({
   ],
 })
 
+// --- Arabic (specs/008-theme-and-languages SC-001) ---
+
+const BRAND = 'Store'
+
+export async function expectArabic(page: Page) {
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+}
+
 /** A data value as the store writes it inside a plain-text message: between isolate marks (`isolate` in src/i18n/format). */
 export const isolated = (value: string) => `\u2068${value}\u2069`
+
+/** Sets the `locale` cookie, as the language switch does. */
+export async function useArabic(context: BrowserContext, baseURL: string | undefined) {
+  await context.addCookies([{ name: 'locale', value: 'ar', url: baseURL }])
+}
+
+/**
+ * Latin words left in the header, main and footer once data is removed: data values sit in `<bdi>`
+ * (FR-012) or, in plain-text messages, between isolate marks (`isolate`); the switch shows English in its own name
+ * (`lang="en"`) and the brand name is data too.
+ * `ignore` removes more data, e.g. the admin's option lists of categories, colors and sizes, which
+ * an `<option>` can't wrap in `<bdi>`.
+ */
+async function englishUiWords(page: Page, ignore: string): Promise<string[]> {
+  const text = await page.evaluate(
+    (selector) =>
+      ['header', 'main', 'footer']
+        .flatMap((tag) => [...document.querySelectorAll(tag)])
+        .map((region) => {
+          const copy = region.cloneNode(true) as HTMLElement
+          copy.querySelectorAll(selector).forEach((node) => node.remove())
+          return copy.textContent ?? ''
+        })
+        .join(' '),
+    ['bdi', '[lang="en"]', 'script', 'style', ignore].filter(Boolean).join(', '),
+  )
+  const ui = text.replaceAll(/\u2068[^\u2069]*\u2069/g, ' ')
+  return (ui.match(/[A-Za-z]{2,}/g) ?? []).filter((word) => word !== BRAND)
+}
+
+/** The page is in Arabic, right to left, with no English UI words outside data. */
+export async function expectNoEnglishUi(page: Page, ignore = '') {
+  await expectArabic(page)
+  expect(await englishUiWords(page, ignore), `English UI words on ${page.url()}`).toEqual([])
+}
