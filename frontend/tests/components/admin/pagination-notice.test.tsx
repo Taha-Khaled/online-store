@@ -34,6 +34,17 @@ describe('AdminPagination', () => {
     expect(within(nav).getByRole('link', { name: 'اللي قبله' }).querySelector('svg')).toHaveClass('rtl:rotate-180')
     expect(within(nav).getByRole('link', { name: 'اللي بعده' })).toHaveAttribute('href', '/admin/orders?status=Pending&page=3')
   })
+
+  it('hands the browser only addresses, never the address builder (Server Component boundary)', () => {
+    const links = AdminPagination({ page: 2, totalPages: 3, hrefFor })
+    expect(links?.props).toEqual({
+      page: 2,
+      totalPages: 3,
+      previousHref: '/admin/orders?status=Pending&page=1',
+      nextHref: '/admin/orders?status=Pending&page=3',
+    })
+    expect(Object.values(links?.props ?? {}).some((value) => typeof value === 'function')).toBe(false)
+  })
 })
 
 describe('Notice', () => {
