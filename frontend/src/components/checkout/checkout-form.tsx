@@ -17,7 +17,9 @@ import { ChangedItems } from './changed-items'
  * Whatever was typed stays on every failure (spec FR-027).
  */
 export function CheckoutForm({ defaultName }: Readonly<{ defaultName: string }>) {
-  const checkoutSchema = createCheckoutSchema(useT().validation)
+  const t = useT()
+  const m = t.checkout
+  const checkoutSchema = createCheckoutSchema(t.validation)
   const [formError, setFormError] = useState<string | null>(null)
   const [changedItems, setChangedItems] = useState<ChangedItem[] | null>(null)
   const [pending, startTransition] = useTransition()
@@ -55,36 +57,36 @@ export function CheckoutForm({ defaultName }: Readonly<{ defaultName: string }>)
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(placeOrder)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4" aria-label="Shipping details">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4" aria-label={m.shippingDetails}>
       {changedItems && <ChangedItems items={changedItems} />}
       <FormError message={formError} />
       <FormField
         id="checkout-name"
-        label="Full name"
+        label={m.fullName}
         autoComplete="name"
         error={errors.shippingName?.message}
         {...register('shippingName')}
       />
       <FormField
         id="checkout-phone"
-        label="Phone"
+        label={m.phone}
         type="tel"
         autoComplete="tel"
         error={errors.shippingPhone?.message}
         {...register('shippingPhone')}
       />
-      <FormField id="checkout-city" label="City" autoComplete="address-level2" error={errors.city?.message} {...register('city')} />
+      <FormField id="checkout-city" label={m.city} autoComplete="address-level2" error={errors.city?.message} {...register('city')} />
       <FormField
         id="checkout-address"
-        label="Address"
+        label={m.address}
         autoComplete="street-address"
         error={errors.addressLine?.message}
         {...register('addressLine')}
       />
-      <FormField id="checkout-notes" label="Notes (optional)" error={errors.notes?.message} {...register('notes')} />
-      <p className="text-sm text-muted-foreground">Payment: cash on delivery. You pay when your order arrives.</p>
+      <FormField id="checkout-notes" label={m.notes} error={errors.notes?.message} {...register('notes')} />
+      <p className="text-sm text-muted-foreground">{m.payment}</p>
       <Button type="submit" size="lg" className="h-11" disabled={pending}>
-        {pending ? 'Placing your order…' : 'Place order'}
+        {pending ? m.placing : m.placeOrder}
       </Button>
     </form>
   )

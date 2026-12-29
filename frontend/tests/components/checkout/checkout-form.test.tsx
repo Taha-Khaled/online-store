@@ -43,8 +43,13 @@ describe('CheckoutForm', () => {
 
   it('shows the field messages in Arabic for an Arabic visitor', async () => {
     renderWithI18n(<CheckoutForm defaultName="" />, 'ar')
-    await userEvent.type(field('Phone'), '0100abc')
-    await userEvent.click(placeOrder())
+    expect(screen.getByRole('form', { name: 'بيانات الشحن' })).toBeInTheDocument()
+    expect(field('المدينة')).toBeInTheDocument()
+    expect(field('العنوان')).toBeInTheDocument()
+    expect(field('ملاحظات (اختياري)')).toBeInTheDocument()
+    expect(screen.getByText('الدفع: كاش عند الاستلام. هتدفع لما طلبك يوصل.')).toBeInTheDocument()
+    await userEvent.type(field('رقم الموبايل'), '0100abc')
+    await userEvent.click(screen.getByRole('button', { name: 'أكد الطلب' }))
     expect(await screen.findByText(ar.validation.fullNameRequired)).toBeInTheDocument()
     expect(screen.getByText(ar.validation.phoneFormat)).toBeInTheDocument()
     expect(screen.getByText(ar.validation.cityRequired)).toBeInTheDocument()

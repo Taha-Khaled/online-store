@@ -103,6 +103,16 @@ describe('placeOrderAction', () => {
     })
   })
 
+  it('calls an item it cannot match "منتج" for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    server.use(
+      http.post(`${API}/api/orders`, () =>
+        apiError(409, 'cartChanged', 'Changed.', undefined, { items: [{ itemId: 999, variantId: 5, status: 'unavailable', maxQuantity: 0 }] }),
+      ),
+    )
+    await expect(placeOrderAction(shipping)).resolves.toMatchObject({ changedItems: [{ name: 'منتج' }] })
+  })
+
   it('still reports the changes when the cart cannot be read to name them', async () => {
     server.use(
       http.post(`${API}/api/orders`, () =>

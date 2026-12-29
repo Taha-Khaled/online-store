@@ -32,7 +32,6 @@ export type PlaceOrderFailure =
   | { ok: false; changedItems: ChangedItem[] }
 
 const CHECKOUT_PATH = '/checkout'
-const UNKNOWN_ITEM = 'An item'
 
 function refreshLayout(): void {
   revalidatePath('/', 'layout')
@@ -51,10 +50,11 @@ async function currentLines(): Promise<CartItem[]> {
 async function changedItems(details: unknown): Promise<ChangedItem[]> {
   const reported = (details as Partial<CartChangedDetails> | undefined)?.items ?? []
   const lines = await currentLines()
+  const unknownItem = (await getI18n()).t.common.anItem
   return reported.map(({ itemId, status, maxQuantity }) => {
     const line = lines.find((l) => l.itemId === itemId)
     return {
-      name: line?.productName ?? UNKNOWN_ITEM,
+      name: line?.productName ?? unknownItem,
       colorName: line?.colorName ?? null,
       sizeName: line?.sizeName ?? null,
       status,

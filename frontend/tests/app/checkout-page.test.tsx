@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CheckoutPage, { metadata } from '@/app/checkout/page'
+import CheckoutPage, { generateMetadata } from '@/app/checkout/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { cartItem, RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../fixtures/cart'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -51,7 +52,7 @@ describe('checkout page', () => {
     writeSession(jar, authResponse(customerUser))
     setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
     render(await CheckoutPage())
-    expect(metadata.title).toBe('Checkout')
+    expect((await generateMetadata()).title).toBe('Checkout')
     expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument()
     expect(screen.getByText('Basic Ribbed Top')).toBeInTheDocument()
     expect(screen.getByText('Quantity: 2')).toBeInTheDocument()
@@ -61,5 +62,17 @@ describe('checkout page', () => {
     expect(valueOf('Total')).toHaveTextContent(/EGP.650\.00/)
     expect(screen.getByLabelText('Full name')).toHaveValue('Demo Customer')
     expect(screen.getByText('Payment: cash on delivery. You pay when your order arrives.')).toBeInTheDocument()
+  })
+
+  it('is in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    writeSession(jar, authResponse(customerUser))
+    setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
+    expect((await generateMetadata()).title).toBe('إتمام الطلب')
+    renderWithI18n(await CheckoutPage(), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'إتمام الطلب' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'طلبك' })).toBeInTheDocument()
+    expect(screen.getByLabelText('الاسم بالكامل')).toHaveValue('Demo Customer')
+    expect(screen.getByRole('button', { name: 'أكد الطلب' })).toBeInTheDocument()
   })
 })
