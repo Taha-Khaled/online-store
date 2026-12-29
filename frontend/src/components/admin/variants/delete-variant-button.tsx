@@ -14,6 +14,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n/client'
+import { interpolateNodes } from '@/i18n/format'
 import { deleteVariantAction } from '@/lib/admin/variants/actions'
 import type { PanelMessage } from './variants-table'
 
@@ -29,32 +31,34 @@ interface DeleteVariantButtonProps {
 /** Deletes a variant after a confirmation (spec FR-020): an ordered one can't be deleted. */
 export function DeleteVariantButton({ productId, variantId, variantLabel, onResult }: Readonly<DeleteVariantButtonProps>) {
   const [pending, startTransition] = useTransition()
+  const { t, format } = useI18n()
+  const m = t.admin.variants.delete
 
   const remove = () => {
     onResult(null)
     startTransition(async () => {
       const result = await deleteVariantAction({ productId, variantId })
       if (!result.ok) onResult({ kind: 'alert', text: result.message })
-      else onResult({ kind: 'status', text: result.notice ?? `${variantLabel} deleted.` })
+      else onResult({ kind: 'status', text: result.notice ?? format(m.deleted, { variant: variantLabel }) })
     })
   }
 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Delete ${variantLabel}`} disabled={pending}>
+        <Button variant="ghost" size="icon" aria-label={format(m.label, { variant: variantLabel })} disabled={pending}>
           <Trash2 aria-hidden="true" />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {variantLabel}?</AlertDialogTitle>
-          <AlertDialogDescription>This can&apos;t be undone. A variant that has been ordered can&apos;t be deleted.</AlertDialogDescription>
+          <AlertDialogTitle>{interpolateNodes(m.title, { variant: <bdi>{variantLabel}</bdi> })}</AlertDialogTitle>
+          <AlertDialogDescription>{m.body}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep variant</AlertDialogCancel>
+          <AlertDialogCancel>{m.keep}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={remove}>
-            Delete
+            {m.confirm}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

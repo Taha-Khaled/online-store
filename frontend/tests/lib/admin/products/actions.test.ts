@@ -2,6 +2,7 @@
 import { http, HttpResponse } from 'msw'
 import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import { createProductAction, setProductStatusAction, updateProductAction } from '@/lib/admin/products/actions'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
@@ -187,5 +188,48 @@ describe('setProductStatusAction', () => {
     await expect(redirectTarget(setProductStatusAction({ productId: 7, active: true }))).resolves.toBe(
       '/auth/session-ended?returnUrl=%2Fadmin%2Fproducts%2F7',
     )
+  })
+})
+
+describe('product actions in Arabic', () => {
+  const m = ar.admin.products
+
+  beforeEach(() => jar.set('locale', 'ar'))
+
+  it('explains invalid input in Arabic', async () => {
+    expect(await createProductAction({ ...details, name: '', price: 0 })).toEqual({
+      ok: false,
+      message: ar.errors.validationFailed,
+      fieldErrors: { name: m.validation.nameRequired, price: m.validation.pricePositive },
+    })
+  })
+
+  it('shows a taken slug in Arabic on the slug field', async () => {
+    expect(await createProductAction({ ...details, slug: 'classic-cotton-t-shirt' })).toEqual({
+      ok: false,
+      message: m.messages.slugTaken,
+      fieldErrors: { slug: m.messages.slugTaken },
+    })
+  })
+
+  it('says in Arabic when the product is gone, or the id is bad', async () => {
+    expect(await updateProductAction(999, details)).toEqual({ ok: false, message: m.messages.gone })
+    expect(await updateProductAction(0, details)).toEqual({ ok: false, message: ar.errors.generic })
+    expect(await setProductStatusAction({ productId: 0, active: true })).toEqual({ ok: false, message: ar.errors.generic })
+  })
+
+  it('explains activation and deactivation in Arabic', async () => {
+    expect(await setProductStatusAction({ productId: 1, active: false })).toEqual({ ok: true, notice: m.messages.deactivated })
+    setAdminProducts([adminProduct({ isActive: false, images: [] })])
+    expect(await setProductStatusAction({ productId: 1, active: true })).toEqual({
+      ok: false,
+      message: m.messages.notReady,
+      missing: { variants: false, images: true },
+    })
+  })
+
+  it('uses the shared Arabic message for other API errors', async () => {
+    server.use(http.post(`${API}/api/admin/products`, () => HttpResponse.error()))
+    expect(await createProductAction(details)).toEqual({ ok: false, message: ar.errors.networkError })
   })
 })
