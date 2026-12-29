@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RootLayout, { generateMetadata } from '@/app/layout'
 import { ar } from '@/i18n/dictionaries/ar'
 import { writeSession } from '@/lib/auth/cookies'
+import { SYSTEM_THEME_SCRIPT } from '@/lib/theme'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
 import { cartItem, RIBBED_TOP_WHITE_S } from '../fixtures/cart'
 import { createCookieJar } from '../helpers/cookie-jar'
@@ -136,5 +137,33 @@ describe('root layout', () => {
     const metadata = await generateMetadata()
     expect(metadata.title).toEqual({ default: 'Store', template: '%s | Store' })
     expect(metadata.description).toBe(ar.meta.siteDescription)
+  })
+})
+
+describe('root layout theme (008 research R8)', () => {
+  it('renders the dark theme from the cookie, with no head script', async () => {
+    jar.set('theme', 'dark')
+    const html = await renderLayout()
+    expect(html).toMatch(/^<html[^>]* class="[^"]*\bdark\b/)
+    expect(html).not.toContain('<script')
+  })
+
+  it('renders the light theme from the cookie, with no head script', async () => {
+    jar.set('theme', 'light')
+    const html = await renderLayout()
+    expect(html).not.toMatch(/^<html[^>]* class="[^"]*\bdark\b/)
+    expect(html).not.toContain('<script')
+  })
+
+  it.each([undefined, 'blue'])('leaves the theme to the device in <head> when the cookie is %j', async (value) => {
+    if (value) jar.set('theme', value)
+    const html = await renderLayout()
+    expect(html).not.toMatch(/^<html[^>]* class="[^"]*\bdark\b/)
+    expect(html).toContain(`<head><script>${SYSTEM_THEME_SCRIPT}</script></head>`)
+  })
+
+  it('puts the theme toggle in the header', async () => {
+    const html = await renderLayout()
+    expect(html).toMatch(/<header[\s\S]*aria-label="Switch to dark theme"[\s\S]*<\/header>/)
   })
 })

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Cairo, Geist } from 'next/font/google'
+import { cookies } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { AccountMenu } from '@/components/layout/account-menu'
@@ -17,6 +18,7 @@ import type { UserRole } from '@/lib/api/types'
 import { getSession } from '@/lib/auth/session'
 import { unitCount } from '@/lib/cart/cart-view'
 import { STORE_NAME } from '@/lib/site'
+import { parseTheme, SYSTEM_THEME_SCRIPT, THEME_COOKIE } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import './globals.css'
 
@@ -41,6 +43,11 @@ async function cartFor(role: UserRole | null): Promise<CartSlotState> {
   return { mode: 'customer', count: await customerCartCount() }
 }
 
+/** The visitor's stored theme, or null: the head script then follows the device (008 research R8). */
+async function storedTheme() {
+  return parseTheme((await cookies()).get(THEME_COOKIE)?.value)
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
   return {
@@ -51,12 +58,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   // Categories are empty when the API is down, so the page still renders (contracts/routes.md "Layout").
-  const [categories, session, { locale }] = await Promise.all([getCategoriesOrEmpty(), getSession(), getI18n()])
+  const [categories, session, { locale }, theme] = await Promise.all([getCategoriesOrEmpty(), getSession(), getI18n(), storedTheme()])
   const user = session ? { fullName: session.user.fullName, role: session.user.role } : null
   const cart = await cartFor(user?.role ?? null)
 
   return (
-    <html lang={locale} dir={dir(locale)} className={cn('font-sans', locale === 'ar' ? cairo.variable : geist.variable)}>
+    <html
+      lang={locale}
+      dir={dir(locale)}
+      className={cn('font-sans', locale === 'ar' ? cairo.variable : geist.variable, theme === 'dark' && 'dark')}
+      // The head script may add dark before React hydrates.
+      suppressHydrationWarning
+    >
+      <head>{theme === null && <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />}</head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         {/* Client Components read the visitor's language from here: only that dictionary reaches the browser. */}
         <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
