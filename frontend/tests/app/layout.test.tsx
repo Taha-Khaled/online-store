@@ -19,6 +19,10 @@ let jar = createCookieJar()
 let requestHeaders = new Headers()
 vi.mock('next/headers', () => ({ cookies: async () => jar, headers: async () => requestHeaders }))
 vi.mock('@/lib/auth/actions', () => ({ logoutAction: vi.fn() }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
 
 beforeEach(() => {
   jar = createCookieJar()
@@ -107,6 +111,7 @@ describe('root layout', () => {
     const html = await renderLayout()
     expect(html).toMatch(/^<html lang="ar" dir="rtl" class="[^"]*font-cairo-test/)
     expect(html).not.toContain('font-geist-test')
+    expect(html).toContain('<span lang="en">English</span>')
   })
 
   it("follows the browser's Accept-Language when no language was chosen", async () => {

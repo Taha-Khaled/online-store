@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { STORE_NAME } from '@/lib/site'
 import { CartSlot, type CartSlotState } from './cart-slot'
+import { LanguageSwitch } from './language-switch'
 import { SearchBox } from './search-box'
 
 interface SiteHeaderProps {
@@ -27,6 +28,7 @@ export function SiteHeader({ categoryMenu, accountMenu, cart = NO_CART }: Readon
           <SearchBox />
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <LanguageSwitch />
           {accountMenu}
           <CartSlot cart={cart} />
         </div>
