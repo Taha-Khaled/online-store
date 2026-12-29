@@ -2,8 +2,10 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoginForm } from '@/components/auth/login-form'
+import { ar } from '@/i18n/dictionaries/ar'
 import { loginAction } from '@/lib/auth/actions'
 import { addToGuestCart, clearGuestCart } from '@/lib/cart/guest-cart-store'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('@/lib/auth/actions', () => ({ loginAction: vi.fn() }))
 
@@ -29,6 +31,14 @@ describe('LoginForm', () => {
     expect(screen.getByText('Password is required.')).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is required.')
+    expect(action).not.toHaveBeenCalled()
+  })
+
+  it('shows the field messages in Arabic for an Arabic visitor', async () => {
+    renderWithI18n(<LoginForm />, 'ar')
+    await fillAndSubmit('', '')
+    expect(await screen.findByText(ar.validation.emailRequired)).toBeInTheDocument()
+    expect(screen.getByText(ar.validation.passwordRequired)).toBeInTheDocument()
     expect(action).not.toHaveBeenCalled()
   })
 

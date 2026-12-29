@@ -64,6 +64,15 @@ describe('loginAction', () => {
     await expect(loginAction(credentials)).resolves.toEqual({ ok: false, formError: ar.errors.invalidCredentials })
   })
 
+  it('validates the input again on the server in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(loginAction({ email: ' ', password: '' })).resolves.toEqual({
+      ok: false,
+      fieldErrors: { email: ar.validation.emailRequired, password: ar.validation.passwordRequired },
+    })
+    expect(callCount('POST /api/auth/login')).toBe(0)
+  })
+
   it('validates the input again on the server without calling the API', async () => {
     await expect(loginAction({ email: ' ', password: '' })).resolves.toEqual({
       ok: false,
@@ -108,6 +117,15 @@ describe('registerAction', () => {
     await expect(redirectTarget(registerAction(newCustomer))).resolves.toBe('/')
     expect(readUser(jar)).toEqual(customerUser)
     expect(callCount('POST /api/auth/register')).toBe(1)
+  })
+
+  it('validates the registration again on the server in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(registerAction({ ...newCustomer, password: 'abcdefgh' })).resolves.toEqual({
+      ok: false,
+      fieldErrors: { password: ar.validation.passwordDigit },
+    })
+    expect(callCount('POST /api/auth/register')).toBe(0)
   })
 
   it('puts an existing email on the email field (AC7)', async () => {

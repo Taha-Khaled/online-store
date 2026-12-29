@@ -10,12 +10,7 @@ import { type ErrorMessages, friendlyMessage } from '@/lib/api/error-messages'
 import { isApiError } from '@/lib/api/errors'
 import type { AuthResponse, MergeAdjustment, ProductDetails } from '@/lib/api/types'
 import { type GuestLine, guestLinesSchema } from '@/lib/cart/guest-lines'
-import {
-  type LoginField,
-  loginSchema,
-  type RegisterField,
-  registerSchema,
-} from '@/lib/validation/auth-schemas'
+import { authSchemas, type LoginField, type RegisterField } from '@/lib/validation/auth-schemas'
 import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
 import { clearSession, SESSION_COOKIES, writeSession } from './cookies'
 import { mergeCookie, type MergeNotice, type MergeOutcome } from './merge-cookie'
@@ -123,28 +118,30 @@ const REGISTER_FIELDS: readonly RegisterField[] = ['fullName', 'email', 'phone',
 
 /** Logs in and redirects; on failure returns messages for the form (never which part was wrong). */
 export async function loginAction(input: unknown): Promise<ActionFailure<LoginField>> {
-  const parsed = loginSchema.safeParse(input)
+  const { t } = await getI18n()
+  const parsed = authSchemas(t.validation).loginSchema.safeParse(input)
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors<LoginField>(parsed.error) }
 
   let auth: AuthResponse
   try {
     auth = await login(parsed.data)
   } catch (error) {
-    return toFailure(error, LOGIN_FIELDS, (await getI18n()).t.errors)
+    return toFailure(error, LOGIN_FIELDS, t.errors)
   }
   return startSession(auth, input)
 }
 
 /** Registers a customer, logs them in and redirects. */
 export async function registerAction(input: unknown): Promise<ActionFailure<RegisterField>> {
-  const parsed = registerSchema.safeParse(input)
+  const { t } = await getI18n()
+  const parsed = authSchemas(t.validation).registerSchema.safeParse(input)
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors<RegisterField>(parsed.error) }
 
   let auth: AuthResponse
   try {
     auth = await register(parsed.data)
   } catch (error) {
-    return toFailure(error, REGISTER_FIELDS, (await getI18n()).t.errors)
+    return toFailure(error, REGISTER_FIELDS, t.errors)
   }
   return startSession(auth, input)
 }

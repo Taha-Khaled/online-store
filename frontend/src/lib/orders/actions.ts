@@ -10,7 +10,7 @@ import { type ApiError, isApiError } from '@/lib/api/errors'
 import { cancelOrder, placeOrder } from '@/lib/api/orders'
 import type { ActionResult } from '@/lib/cart/actions'
 import type { CartChangedDetails, CartItem, CartLineStatus, OrderDetails } from '@/lib/api/types'
-import { CHECKOUT_FIELDS, type CheckoutField, checkoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
+import { CHECKOUT_FIELDS, type CheckoutField, createCheckoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
 import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '@/lib/validation/field-errors'
 
 // Checkout (specs/006-frontend-shopping/contracts/server-actions.md "placeOrderAction"; research R9).
@@ -112,7 +112,7 @@ export async function cancelOrderAction(input: unknown): Promise<ActionResult> {
 
 /** Places the order and goes to its confirmation; on failure returns what the form should show. */
 export async function placeOrderAction(input: unknown): Promise<PlaceOrderFailure> {
-  const parsed = checkoutSchema.safeParse(input)
+  const parsed = createCheckoutSchema((await getI18n()).t.validation).safeParse(input)
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors<CheckoutField>(parsed.error) }
 
   let order: OrderDetails

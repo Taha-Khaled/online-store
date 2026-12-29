@@ -35,6 +35,15 @@ beforeEach(() => {
 })
 
 describe('placeOrderAction', () => {
+  it('validates the details again on the server in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(placeOrderAction({ ...shipping, city: 'C' })).resolves.toEqual({
+      ok: false,
+      fieldErrors: { city: ar.validation.cityMin },
+    })
+    expect(callCount('POST /api/orders')).toBe(0)
+  })
+
   it('places the order, refreshes the header and goes to the confirmation (AC 6)', async () => {
     setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
     const target = await redirectTarget(placeOrderAction(shipping))

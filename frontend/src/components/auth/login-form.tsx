@@ -4,9 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import { loginAction } from '@/lib/auth/actions'
 import { readGuestCart } from '@/lib/cart/guest-cart-store'
-import { type LoginField, type LoginInput, loginSchema } from '@/lib/validation/auth-schemas'
+import { authSchemas, type LoginField, type LoginInput } from '@/lib/validation/auth-schemas'
 import { applyActionFailure, FormError } from './action-failure'
 import { FormField } from './form-field'
 
@@ -14,6 +15,7 @@ const FIELDS: readonly LoginField[] = ['email', 'password']
 
 /** Checked in the browser with the API's rules, then sent to the login Server Action. */
 export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
+  const { loginSchema } = authSchemas(useT().validation)
   const [formError, setFormError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const {

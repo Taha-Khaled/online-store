@@ -2,8 +2,10 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegisterForm } from '@/components/auth/register-form'
+import { ar } from '@/i18n/dictionaries/ar'
 import { registerAction } from '@/lib/auth/actions'
 import { addToGuestCart, clearGuestCart } from '@/lib/cart/guest-cart-store'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('@/lib/auth/actions', () => ({ registerAction: vi.fn() }))
 
@@ -35,6 +37,17 @@ describe('RegisterForm', () => {
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
     expect(screen.getByText('Use digits only, with an optional leading +.')).toBeInTheDocument()
     expect(screen.getByText('Password must contain at least one digit.')).toBeInTheDocument()
+    expect(action).not.toHaveBeenCalled()
+  })
+
+  it('shows each problem in Arabic for an Arabic visitor', async () => {
+    renderWithI18n(<RegisterForm />, 'ar')
+    await fill({ fullName: 'A', email: 'nope', phone: '20a', password: 'abcdefgh' })
+    await submit()
+    expect(await screen.findByText(ar.validation.fullNameMin)).toBeInTheDocument()
+    expect(screen.getByText(ar.validation.emailFormat)).toBeInTheDocument()
+    expect(screen.getByText(ar.validation.phoneFormat)).toBeInTheDocument()
+    expect(screen.getByText(ar.validation.passwordDigit)).toBeInTheDocument()
     expect(action).not.toHaveBeenCalled()
   })
 

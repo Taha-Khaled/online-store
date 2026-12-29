@@ -6,8 +6,9 @@ import { useForm } from 'react-hook-form'
 import { applyActionFailure, FormError } from '@/components/auth/action-failure'
 import { FormField } from '@/components/auth/form-field'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import { type ChangedItem, placeOrderAction } from '@/lib/orders/actions'
-import { CHECKOUT_FIELDS, type CheckoutInput, checkoutSchema } from '@/lib/validation/checkout-schema'
+import { CHECKOUT_FIELDS, type CheckoutInput, createCheckoutSchema } from '@/lib/validation/checkout-schema'
 import { ChangedItems } from './changed-items'
 
 /**
@@ -16,6 +17,7 @@ import { ChangedItems } from './changed-items'
  * Whatever was typed stays on every failure (spec FR-027).
  */
 export function CheckoutForm({ defaultName }: Readonly<{ defaultName: string }>) {
+  const checkoutSchema = createCheckoutSchema(useT().validation)
   const [formError, setFormError] = useState<string | null>(null)
   const [changedItems, setChangedItems] = useState<ChangedItem[] | null>(null)
   const [pending, startTransition] = useTransition()
