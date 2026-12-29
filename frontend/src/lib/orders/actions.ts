@@ -5,7 +5,7 @@ import { redirect, unstable_rethrow } from 'next/navigation'
 import { z } from 'zod'
 import { getCart } from '@/lib/api/cart'
 import { getI18n } from '@/i18n/server'
-import { type ErrorMessages, friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
+import { type ErrorMessages, friendlyMessage } from '@/lib/api/error-messages'
 import { type ApiError, isApiError } from '@/lib/api/errors'
 import { cancelOrder, placeOrder } from '@/lib/api/orders'
 import type { ActionResult } from '@/lib/cart/actions'
@@ -92,7 +92,7 @@ const cancelSchema = z.object({ orderId: z.number().int().min(1).max(2_147_483_6
  */
 export async function cancelOrderAction(input: unknown): Promise<ActionResult> {
   const parsed = cancelSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, message: GENERIC_ERROR_MESSAGE }
+  if (!parsed.success) return { ok: false, message: (await getI18n()).t.errors.generic }
   const { orderId } = parsed.data
 
   try {

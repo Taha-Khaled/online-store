@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CancelOrderButton } from '@/components/orders/cancel-order-button'
 import { cancelOrderAction } from '@/lib/orders/actions'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('@/lib/orders/actions', () => ({ cancelOrderAction: vi.fn() }))
 
@@ -55,5 +56,15 @@ describe('CancelOrderButton (FR-031)', () => {
     expect(screen.getByRole('button', { name: 'Cancelling…' })).toBeDisabled()
     finish({ ok: true })
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Cancel order' })).toBeEnabled())
+  })
+
+  it('asks in Arabic for an Arabic visitor, keeping the order number as is', async () => {
+    renderWithI18n(<CancelOrderButton orderId={9} orderNumber="ORD-0009" canCancel />, 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'الغي الطلب' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'تلغي الطلب ORD-0009؟' })
+    expect(dialog).toHaveTextContent('مش هتقدر ترجع فيها.')
+    expect(within(dialog).getByText('ORD-0009').tagName).toBe('BDI')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'سيب الطلب' }))
+    expect(action).not.toHaveBeenCalled()
   })
 })

@@ -1,11 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import OrdersPage, { metadata } from '@/app/account/orders/page'
+import OrdersPage, { generateMetadata } from '@/app/account/orders/page'
+import { formatCairoDate } from '@/lib/format/date'
 import { writeSession } from '@/lib/auth/cookies'
 import { authResponse, customerUser } from '../fixtures/auth'
 import { orderDetails } from '../fixtures/orders'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -34,10 +36,28 @@ beforeEach(() => {
 })
 
 describe('my orders page', () => {
+  it('is in Arabic for an Arabic visitor, with Arabic dates and status labels', async () => {
+    jar.set('locale', 'ar')
+    setServerOrders(ordersOldestFirst(1))
+    expect((await generateMetadata()).title).toBe('طلباتي')
+    renderWithI18n(await page(), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'طلباتي' })).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'الطلبات' })
+    expect(list).toHaveTextContent(formatCairoDate('2026-11-01T10:00:00Z', 'ar'))
+    expect(within(list).getByText('ORD-0001').tagName).toBe('BDI')
+  })
+
+  it('says in Arabic that there are no orders yet, and when a page is past the end', async () => {
+    jar.set('locale', 'ar')
+    renderWithI18n(await page(), 'ar')
+    expect(screen.getByText('لسه معملتش أي طلب.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ابدأ تسوق' })).toHaveAttribute('href', '/products')
+  })
+
   it('lists the orders newest first with Cairo-time dates (AC 8)', async () => {
     setServerOrders(ordersOldestFirst(3))
     render(await page())
-    expect(metadata.title).toBe('My orders')
+    expect((await generateMetadata()).title).toBe('My orders')
     expect(screen.getByRole('heading', { level: 1, name: 'My orders' })).toBeInTheDocument()
     expect(orderNumbers()).toEqual(['ORD-0003', 'ORD-0002', 'ORD-0001'])
     expect(screen.getByRole('list', { name: 'Orders' })).toHaveTextContent('3 Nov 2026, 12:00')

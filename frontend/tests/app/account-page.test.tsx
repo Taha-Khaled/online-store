@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import AccountPage, { metadata } from '@/app/account/page'
+import AccountPage, { generateMetadata } from '@/app/account/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { authResponse, customerUser } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { apiError } from '../msw/handlers'
 import { server } from '../msw/server'
@@ -19,10 +20,21 @@ beforeEach(() => {
 })
 
 describe('account page', () => {
+  it('is in Arabic for an Arabic visitor, keeping the name and email as entered', async () => {
+    jar.set('locale', 'ar')
+    writeSession(jar, authResponse(customerUser))
+    expect((await generateMetadata()).title).toBe('حسابي')
+    renderWithI18n(await AccountPage(), 'ar')
+    expect(screen.getByRole('heading', { name: 'حسابي' })).toBeInTheDocument()
+    expect(screen.getByText('الاسم')).toBeInTheDocument()
+    expect(screen.getByText('customer@store.local').tagName).toBe('BDI')
+    expect(screen.getByRole('link', { name: 'طلباتي' })).toHaveAttribute('href', '/account/orders')
+  })
+
   it("shows the customer's name and email from the API", async () => {
     writeSession(jar, authResponse(customerUser))
     render(await AccountPage())
-    expect(metadata.title).toBe('My account')
+    expect((await generateMetadata()).title).toBe('My account')
     expect(screen.getByRole('heading', { name: 'My account' })).toBeInTheDocument()
     expect(screen.getByText('Demo Customer')).toBeInTheDocument()
     expect(screen.getByText('customer@store.local')).toBeInTheDocument()

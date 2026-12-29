@@ -1,7 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { OrderList } from '@/components/orders/order-list'
+import { formatCairoDate } from '@/lib/format/date'
+import { formatMoney } from '@/lib/format/money'
 import { confirmedOrder, orderDetails, pendingOrder, summaryOf } from '../../fixtures/orders'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const orders = [summaryOf(pendingOrder), summaryOf(confirmedOrder)]
 
@@ -43,5 +46,26 @@ describe('OrderList (FR-029)', () => {
     const nav = screen.getByRole('navigation', { name: 'Pagination' })
     expect(within(nav).getByRole('link', { name: /Previous/ })).toHaveAttribute('href', '/account/orders')
     expect(within(nav).queryByRole('link', { name: /Next/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('OrderList in Arabic', () => {
+  it('shows the date, status, item count and total in Arabic, keeping the order number as is', () => {
+    renderWithI18n(<OrderList orders={orders} page={1} totalPages={1} />, 'ar')
+    const rows = within(screen.getByRole('list', { name: 'الطلبات' })).getAllByRole('listitem')
+    expect(within(rows[0]).getByText('ORD-0009').tagName).toBe('BDI')
+    expect(rows[0]).toHaveTextContent(formatCairoDate(pendingOrder.createdAt, 'ar'))
+    expect(rows[0]).toHaveTextContent('مستني التأكيد')
+    expect(rows[0]).toHaveTextContent('منتج واحد')
+    expect(within(rows[0]).getByText(formatMoney(650, 'ar'), { normalizer: (text) => text })).toBeInTheDocument()
+    expect(rows[1]).toHaveTextContent('اتأكد')
+  })
+
+  it('labels the pagination in Arabic, with arrows that turn in right-to-left', () => {
+    renderWithI18n(<OrderList orders={orders} page={2} totalPages={3} />, 'ar')
+    const nav = screen.getByRole('navigation', { name: 'الصفحات' })
+    expect(nav).toHaveTextContent('صفحة 2 من 3')
+    expect(within(nav).getByRole('link', { name: 'اللي قبله' }).querySelector('svg')).toHaveClass('rtl:rotate-180')
+    expect(within(nav).getByRole('link', { name: 'اللي بعده' }).querySelector('svg')).toHaveClass('rtl:rotate-180')
   })
 })
