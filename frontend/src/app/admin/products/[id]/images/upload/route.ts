@@ -1,8 +1,10 @@
 import { revalidatePath } from 'next/cache'
 import { type NextRequest, NextResponse } from 'next/server'
-import { type AdminActionResult, CHECK_FIELDS_MESSAGE } from '@/lib/admin/action-result'
+import type { Dictionary } from '@/i18n/dictionaries/en'
+import { getI18n } from '@/i18n/server'
+import type { AdminActionResult } from '@/lib/admin/action-result'
 import { parseId } from '@/lib/admin/id'
-import { CHOOSE_IMAGE_MESSAGE, IMAGE_COLOR_MESSAGE, IMAGE_FILE_MESSAGE, MAX_UPLOAD_BYTES, parseUploadFields, type UploadFields } from '@/lib/admin/images/upload'
+import { MAX_UPLOAD_BYTES, parseUploadFields, type UploadFields } from '@/lib/admin/images/upload'
 import { uploadImage } from '@/lib/api/admin/images'
 import { friendlyMessage } from '@/lib/api/error-messages'
 import { type ApiError, isApiError } from '@/lib/api/errors'
@@ -11,11 +13,7 @@ import { type ApiError, isApiError } from '@/lib/api/errors'
 // R5). A Route Handler, so the Server Actions body limit stays small for the rest of the store.
 // Each check stops at the first failure and answers JSON; the body is read only after the headers
 // pass, counted while it is read, and forwarded only when it arrived whole. Nothing about the file
-// (name, size, bytes) is logged.
-
-const UNREADABLE_MESSAGE = 'The upload could not be read. Please try again.'
-const TOO_LARGE_MESSAGE = 'The file is larger than 5 MB.'
-const PRODUCT_GONE_MESSAGE = 'This product no longer exists.'
+// (name, size, bytes) is logged. Messages come in the visitor's language.
 
 type Body = { ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; reason: 'tooLarge' | 'unreadable' }
 
@@ -23,10 +21,11 @@ function reply(result: AdminActionResult, status: number): NextResponse {
   return NextResponse.json(result, { status, headers: { 'Cache-Control': 'no-store' } })
 }
 
-const fieldFailure = (fieldErrors: Record<string, string>, status = 400) => reply({ ok: false, message: CHECK_FIELDS_MESSAGE, fieldErrors }, status)
-const tooLarge = () => fieldFailure({ file: TOO_LARGE_MESSAGE }, 413)
-const unreadable = (status: number) => reply({ ok: false, message: UNREADABLE_MESSAGE }, status)
-const productGone = () => reply({ ok: false, message: PRODUCT_GONE_MESSAGE }, 404)
+const fieldFailure = (t: Dictionary, fieldErrors: Record<string, string>, status = 400) =>
+  reply({ ok: false, message: t.errors.validationFailed, fieldErrors }, status)
+const tooLarge = (t: Dictionary) => fieldFailure(t, { file: t.admin.images.messages.tooLarge }, 413)
+const unreadable = (t: Dictionary, status: number) => reply({ ok: false, message: t.admin.images.messages.unreadable }, status)
+const productGone = (t: Dictionary) => reply({ ok: false, message: t.admin.products.messages.gone }, 404)
 
 /** The same comparison Next.js makes for Server Actions: the Origin's host is the store's own host. */
 function isOwnOrigin(request: NextRequest): boolean {
@@ -96,38 +95,40 @@ function apiForm({ file, colorId, isMain }: UploadFields): FormData {
 }
 
 /** The API's answer in the form's terms; the API's own text is never passed through. */
-function apiFailure(error: ApiError): NextResponse {
-  if (error.status === 401) return reply({ ok: false, message: 'Your session has ended.', sessionEnded: true }, 401)
-  if (error.code === 'productNotFound') return productGone()
-  if (error.code === 'invalidImage') return fieldFailure({ file: 'This file is not a JPEG, PNG or WebP image.' })
-  if (error.code === 'imageConflict') return reply({ ok: false, message: 'Please try again.' }, 409)
-  if (error.fieldErrors.colorId) return fieldFailure({ colorId: IMAGE_COLOR_MESSAGE })
-  if (error.fieldErrors.file) return fieldFailure({ file: IMAGE_FILE_MESSAGE })
-  return reply({ ok: false, message: friendlyMessage(error.code) }, 502)
+function apiFailure(error: ApiError, t: Dictionary): NextResponse {
+  const m = t.admin.images
+  if (error.status === 401) return reply({ ok: false, message: m.messages.sessionEnded, sessionEnded: true }, 401)
+  if (error.code === 'productNotFound') return productGone(t)
+  if (error.code === 'invalidImage') return fieldFailure(t, { file: m.messages.notImage })
+  if (error.code === 'imageConflict') return reply({ ok: false, message: m.messages.tryAgain }, 409)
+  if (error.fieldErrors.colorId) return fieldFailure(t, { colorId: m.validation.imageColor })
+  if (error.fieldErrors.file) return fieldFailure(t, { file: m.validation.imageFile })
+  return reply({ ok: false, message: friendlyMessage(error.code, t.errors) }, 502)
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
-  if (!isOwnOrigin(request)) return reply({ ok: false, message: 'This upload was refused.' }, 403)
+  const { t } = await getI18n()
+  if (!isOwnOrigin(request)) return reply({ ok: false, message: t.admin.images.messages.refused }, 403)
   const productId = parseId((await params).id)
-  if (productId === null) return productGone()
+  if (productId === null) return productGone(t)
 
   const declared = declaredLength(request)
-  if (declared === null) return unreadable(411)
-  if (declared > MAX_UPLOAD_BYTES) return tooLarge()
+  if (declared === null) return unreadable(t, 411)
+  if (declared > MAX_UPLOAD_BYTES) return tooLarge(t)
 
   const body = await readBody(request.body, declared)
-  if (!body.ok) return body.reason === 'tooLarge' ? tooLarge() : unreadable(400)
+  if (!body.ok) return body.reason === 'tooLarge' ? tooLarge(t) : unreadable(t, 400)
 
   const form = await parseForm(body.bytes, request.headers.get('content-type'))
-  if (!form) return fieldFailure({ file: CHOOSE_IMAGE_MESSAGE })
-  const fields = parseUploadFields(form)
-  if (!fields.ok) return fieldFailure(fields.fieldErrors)
+  if (!form) return fieldFailure(t, { file: t.admin.images.validation.chooseImage })
+  const fields = parseUploadFields(form, t.admin.images.validation)
+  if (!fields.ok) return fieldFailure(t, fields.fieldErrors)
 
   try {
     await uploadImage(productId, apiForm(fields.value))
   } catch (error) {
-    if (isApiError(error)) return apiFailure(error)
-    return reply({ ok: false, message: friendlyMessage('unexpected') }, 502)
+    if (isApiError(error)) return apiFailure(error, t)
+    return reply({ ok: false, message: friendlyMessage('unexpected', t.errors) }, 502)
   }
 
   revalidatePath('/', 'layout')

@@ -1,14 +1,16 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type ComponentProps, type FormEvent, useRef, useTransition } from 'react'
+import { type ComponentProps, type FormEvent, useMemo, useRef, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { FormField } from '@/components/auth/form-field'
 import { NativeSelect } from '@/components/admin/native-select'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { useT } from '@/i18n/client'
+import { interpolate } from '@/i18n/format'
 import { addVariantAction } from '@/lib/admin/variants/actions'
-import { NEW_VARIANT_FIELDS, type NewVariantValues, newVariantSchema } from '@/lib/admin/variants/schema'
+import { createNewVariantSchema, NEW_VARIANT_FIELDS, type NewVariantValues } from '@/lib/admin/variants/schema'
 import type { Lookups } from '@/lib/api/admin/types'
 import type { PanelMessage } from './variants-table'
 
@@ -39,13 +41,16 @@ function SelectField({ id, label, error, children, ...props }: Readonly<{ id: st
 export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<AddVariantFormProps>) {
   const [pending, startTransition] = useTransition()
   const submitting = useRef(false)
+  const variants = useT().admin.variants
+  const m = variants.add
+  const schema = useMemo(() => createNewVariantSchema(variants.validation), [variants.validation])
   const {
     register,
     handleSubmit,
     setError,
     reset,
     formState: { errors },
-  } = useForm<NewVariantValues>({ resolver: zodResolver(newVariantSchema) })
+  } = useForm<NewVariantValues>({ resolver: zodResolver(schema) })
 
   const add = (values: NewVariantValues) => {
     if (submitting.current) return
@@ -57,7 +62,7 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
         if (result.ok) {
           const color = colors.find((c) => c.id === values.colorId)?.name
           const size = sizes.find((s) => s.id === values.sizeId)?.name
-          onResult({ kind: 'status', text: `${color} / ${size} added.` })
+          onResult({ kind: 'status', text: interpolate(m.added, { variant: `${color} / ${size}` }) })
           reset()
           return
         }
@@ -75,17 +80,17 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(add)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Add a variant" className="grid items-start gap-3 sm:grid-cols-4">
-      <SelectField id="variant-color" label="Color" error={errors.colorId?.message} {...register('colorId', { valueAsNumber: true })}>
-        <option value="">Choose a color</option>
+    <form onSubmit={onSubmit} noValidate aria-label={m.label} className="grid items-start gap-3 sm:grid-cols-4">
+      <SelectField id="variant-color" label={m.color} error={errors.colorId?.message} {...register('colorId', { valueAsNumber: true })}>
+        <option value="">{m.chooseColor}</option>
         {colors.map((color) => (
           <option key={color.id} value={color.id}>
             {color.name}
           </option>
         ))}
       </SelectField>
-      <SelectField id="variant-size" label="Size" error={errors.sizeId?.message} {...register('sizeId', { valueAsNumber: true })}>
-        <option value="">Choose a size</option>
+      <SelectField id="variant-size" label={m.size} error={errors.sizeId?.message} {...register('sizeId', { valueAsNumber: true })}>
+        <option value="">{m.chooseSize}</option>
         {sizes.map((size) => (
           <option key={size.id} value={size.id}>
             {size.name}
@@ -94,7 +99,7 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
       </SelectField>
       <FormField
         id="variant-stock"
-        label="Starting stock"
+        label={m.startingStock}
         type="number"
         inputMode="numeric"
         min={0}
@@ -103,7 +108,7 @@ export function AddVariantForm({ productId, colors, sizes, onResult }: Readonly<
         {...register('stock', { valueAsNumber: true })}
       />
       <Button type="submit" className="sm:mt-6" disabled={pending}>
-        Add variant
+        {m.submit}
       </Button>
     </form>
   )

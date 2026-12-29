@@ -1,18 +1,37 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import HomePage from '@/app/(store)/page'
 import { createCookieJar } from '../helpers/cookie-jar'
+import { formatMoney } from '@/lib/format/money'
+import { renderWithI18n } from '../helpers/i18n'
 import { apiError } from '../msw/handlers'
 import { server } from '../msw/server'
 
-vi.mock('next/headers', () => ({ cookies: async () => createCookieJar() }))
+let jar = createCookieJar()
+vi.mock('next/headers', () => ({ cookies: async () => jar }))
+
+beforeEach(() => {
+  jar = createCookieJar()
+})
 
 async function renderHome() {
   render(await HomePage())
 }
 
 describe('home page', () => {
+  it('speaks Arabic to an Arabic visitor, keeping product and category names as entered', async () => {
+    jar.set('locale', 'ar')
+    renderWithI18n(await HomePage(), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'لبس وجزم لكل يوم' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'اتفرج على كل المنتجات' })).toHaveAttribute('href', '/products')
+    const categories = screen.getByRole('region', { name: 'تسوق حسب القسم' })
+    expect(within(categories).getByRole('link', { name: 'Men' })).toBeInTheDocument()
+    const featured = screen.getByRole('region', { name: 'منتجات مميزة' })
+    expect(within(featured).getByRole('heading', { name: 'Classic Cotton T-Shirt' })).toBeInTheDocument()
+    expect(within(featured).getAllByText(formatMoney(350, 'ar'), { normalizer: (text) => text }).length).toBeGreaterThan(0)
+  })
+
   it('shows the 6 featured products with images and EGP prices (AC1)', async () => {
     await renderHome()
     const featured = screen.getByRole('region', { name: 'Featured products' })

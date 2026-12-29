@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import type { CartLineView, CartView } from '@/lib/cart/cart-view'
 import { resolveGuestCartAction } from '@/lib/cart/guest-actions'
 import { clearGuestCart, removeFromGuestCart, setGuestQuantity, useGuestCart } from '@/lib/cart/guest-cart-store'
@@ -29,9 +30,10 @@ function useHydrated(): boolean {
 }
 
 function ResolveError() {
+  const { cart } = useT()
   return (
     <div className="flex flex-col items-start gap-4 rounded-lg border p-6">
-      <p role="alert">We couldn&apos;t load your cart. Please try again, or clear it and start over.</p>
+      <p role="alert">{cart.loadError}</p>
       <ClearCartButton onConfirm={clearGuestCart} />
     </div>
   )
@@ -42,6 +44,7 @@ function ResolveError() {
  * (research R2). Changes are saved in the browser at once and resolved again.
  */
 export function GuestCartView() {
+  const { cart: m } = useT()
   const hydrated = useHydrated()
   const lines = useGuestCart()
   const [resolved, setResolved] = useState<Resolved | null>(null)
@@ -57,9 +60,9 @@ export function GuestCartView() {
     }
   }, [lines])
 
-  if (!hydrated) return <p className="text-muted-foreground">Loading your cart…</p>
+  if (!hydrated) return <p className="text-muted-foreground">{m.loading}</p>
   if (lines.length === 0) return <EmptyCart />
-  if (!resolved) return <p className="text-muted-foreground">Loading your cart…</p>
+  if (!resolved) return <p className="text-muted-foreground">{m.loading}</p>
   if (!resolved.cart) return <ResolveError />
 
   // While a change is being resolved, the previous details stay on screen with the controls disabled.
@@ -79,7 +82,7 @@ export function GuestCartView() {
       </div>
       <CartSummary cart={resolved.cart}>
         <Button asChild size="lg" className="h-11">
-          <Link href={GUEST_CHECKOUT_HREF}>Log in to check out</Link>
+          <Link href={GUEST_CHECKOUT_HREF}>{m.logInToCheckout}</Link>
         </Button>
       </CartSummary>
     </div>

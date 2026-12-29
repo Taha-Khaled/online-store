@@ -5,6 +5,7 @@ import { CustomerCartView } from '@/components/cart/customer-cart-view'
 import { clearCartAction, removeCartItemAction, updateCartItemAction } from '@/lib/cart/actions'
 import { fromServerCart } from '@/lib/cart/cart-view'
 import { cartItem, cartOf, RIBBED_TOP_WHITE_S, TSHIRT_BLACK_M } from '../../fixtures/cart'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('@/lib/cart/actions', () => ({
   updateCartItemAction: vi.fn(),
@@ -93,5 +94,18 @@ describe('CustomerCartView', () => {
     expect(screen.getByRole('button', { name: 'Remove Basic Ribbed Top' })).toBeEnabled()
     finish({ ok: true })
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Remove Classic Cotton T-Shirt' })).toBeEnabled())
+  })
+})
+
+describe('CustomerCartView in Arabic', () => {
+  it('links to checkout in Arabic', () => {
+    renderWithI18n(<CustomerCartView cart={view(top)} />, 'ar')
+    expect(screen.getByRole('link', { name: 'كمل الطلب' })).toHaveAttribute('href', '/checkout')
+  })
+
+  it('explains in Arabic why checkout is disabled', () => {
+    renderWithI18n(<CustomerCartView cart={view(top, tee)} />, 'ar')
+    expect(screen.getByRole('button', { name: 'كمل الطلب' })).toBeDisabled()
+    expect(screen.getByText('عدل أو احذف المنتجات اللي متعلم عليها فوق عشان تكمل الطلب.')).toBeInTheDocument()
   })
 })

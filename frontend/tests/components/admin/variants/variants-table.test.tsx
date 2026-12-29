@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { VariantsTable } from '@/components/admin/variants/variants-table'
 import { addVariantAction, deleteVariantAction, updateStockAction } from '@/lib/admin/variants/actions'
 import { adminProduct, COLORS, SIZES } from '../../../fixtures/admin'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 vi.mock('@/lib/admin/variants/actions', () => ({
   addVariantAction: vi.fn(),
@@ -163,5 +164,47 @@ describe('VariantsTable', () => {
       await userEvent.click(form().getByRole('button', { name: 'Add variant' }))
       expect(await form().findByText('Unknown color.')).toBeInTheDocument()
     })
+  })
+})
+
+describe('VariantsTable in Arabic', () => {
+  it('shows the variants in Arabic, keeping color, size and SKU as entered', () => {
+    renderWithI18n(<VariantsTable productId={1} variants={variants} colors={COLORS} sizes={SIZES} />, 'ar')
+    expect(screen.getByRole('heading', { name: 'الأنواع' })).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: 'الأنواع' })
+    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['اللون', 'المقاس', 'الكود', 'المخزون', 'إجراءات'])
+    expect(within(table).getByText('MTS-001-BLK-M').tagName).toBe('BDI')
+    expect(within(table).getByRole('spinbutton', { name: 'مخزون Black / M' })).toHaveValue(1)
+  })
+
+  it('says in Arabic when there are no variants', () => {
+    renderWithI18n(<VariantsTable productId={1} variants={[]} colors={COLORS} sizes={SIZES} />, 'ar')
+    expect(screen.getByText('لسه مفيش أنواع. ضيف واحد تحت.')).toBeInTheDocument()
+  })
+
+  it('adds a variant in Arabic', async () => {
+    add.mockResolvedValue({ ok: true })
+    renderWithI18n(<VariantsTable productId={1} variants={variants} colors={COLORS} sizes={SIZES} />, 'ar')
+    const form = screen.getByRole('form', { name: 'ضيف نوع' })
+    await userEvent.click(within(form).getByRole('button', { name: 'ضيف النوع' }))
+    expect(within(form).getByLabelText('اللون')).toHaveAccessibleDescription('اختار اللون.')
+    expect(within(form).getByLabelText('المقاس')).toHaveAccessibleDescription('اختار المقاس.')
+    expect(within(form).getByLabelText('المخزون في الأول')).toHaveAccessibleDescription('اكتب المخزون.')
+    await userEvent.selectOptions(within(form).getByLabelText('اللون'), 'White')
+    await userEvent.selectOptions(within(form).getByLabelText('المقاس'), 'S')
+    await userEvent.type(within(form).getByLabelText('المخزون في الأول'), '4')
+    await userEvent.click(within(form).getByRole('button', { name: 'ضيف النوع' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('White / S اتضاف.')
+  })
+
+  it('deletes a variant after an Arabic confirmation', async () => {
+    remove.mockResolvedValue({ ok: true })
+    renderWithI18n(<VariantsTable productId={1} variants={variants} colors={COLORS} sizes={SIZES} />, 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'امسح Black / M (MTS-001-BLK-M)' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'تمسح Black / M (MTS-001-BLK-M)؟' })
+    expect(within(dialog).getByText('مش هتقدر ترجع فيها. والنوع اللي اتطلب قبل كده مينفعش يتمسح.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'سيب النوع' })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'امسح' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Black / M (MTS-001-BLK-M) اتمسح.')
   })
 })

@@ -3,6 +3,7 @@ import { http } from 'msw'
 import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeOrderStatusAction } from '@/lib/admin/orders/actions'
+import { ar } from '@/i18n/dictionaries/ar'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import type { OrderStatus } from '@/lib/api/types'
 import { writeSession } from '@/lib/auth/cookies'
@@ -85,5 +86,26 @@ describe('changeOrderStatusAction (contracts/server-actions.md "Orders")', () =>
     expect(await changeOrderStatusAction(input)).toEqual({ ok: false, message: GENERIC_ERROR_MESSAGE })
     expect(callCount(PATCH)).toBe(0)
     expect(statusNow()).toBe('Pending')
+  })
+})
+
+describe('order status action in Arabic', () => {
+  const m = ar.admin.orders.messages
+
+  beforeEach(() => {
+    jar.set('locale', 'ar')
+    setAdminOrders([adminOrder()])
+  })
+
+  it('says the new status in Arabic', async () => {
+    expect(await changeOrderStatusAction({ orderId: 8, status: 'Confirmed' })).toEqual({ ok: true, notice: `الطلب بقى ${ar.orders.status.Confirmed}.` })
+  })
+
+  it('explains each refusal in Arabic', async () => {
+    expect(await changeOrderStatusAction({ orderId: 8, status: 'Delivered' })).toEqual({ ok: false, message: m.changed })
+    expect(await changeOrderStatusAction({ orderId: 999, status: 'Confirmed' })).toEqual({ ok: false, message: m.gone })
+    server.use(http.patch(`${API}/api/admin/orders/:id/status`, () => apiError(409, 'orderConflict', 'Conflict.')))
+    expect(await changeOrderStatusAction({ orderId: 8, status: 'Confirmed' })).toEqual({ ok: false, message: m.tryAgain })
+    expect(await changeOrderStatusAction({ orderId: 0, status: 'Confirmed' })).toEqual({ ok: false, message: ar.errors.generic })
   })
 })

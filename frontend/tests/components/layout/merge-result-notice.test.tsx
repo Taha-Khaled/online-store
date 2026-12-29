@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MergeResultNotice } from '@/components/layout/merge-result-notice'
 import { MERGE_COOKIE, type MergeOutcome, serializeMergeResult } from '@/lib/auth/merge-cookie'
 import { addToGuestCart, clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }))
 
@@ -79,6 +80,33 @@ describe('MergeResultNotice', () => {
     setMergeCookie(encodeMergeResult(outcome({ more: 1 })))
     render(<MergeResultNotice />)
     expect(screen.getByRole('status')).toHaveTextContent('and 1 more item')
+  })
+
+  it('tells what changed in Arabic, keeping product names as entered', () => {
+    setMergeCookie(
+      encodeMergeResult(
+        outcome({
+          adjustments: [
+            { name: 'Classic Cotton T-Shirt', reason: 'outOfStock', quantity: 0 },
+            { name: 'Basic Ribbed Top', reason: 'quantityReduced', quantity: 1 },
+            { name: null, reason: 'variantNotFound', quantity: 0 },
+            { name: 'Satin Blouse', reason: 'cartFull', quantity: 0 },
+          ],
+          more: 2,
+        }),
+      ),
+    )
+    renderWithI18n(<MergeResultNotice />, 'ar')
+    const notice = screen.getByRole('status')
+    expect(notice).toHaveTextContent('فيه حاجات اتغيرت في سلتك:')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Classic Cotton T-Shirt — خلصت',
+      'Basic Ribbed Top — قللنا الكمية لـ 1',
+      'منتج — مبقاش متاح',
+      'Satin Blouse — سلتك اتملت',
+    ])
+    expect(notice).toHaveTextContent('ومنتجين كمان')
+    expect(screen.getByRole('button', { name: 'اقفل' })).toBeInTheDocument()
   })
 
   it('can be dismissed', async () => {

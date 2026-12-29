@@ -1,6 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
+import { PaginationLinks } from './pagination-links'
 
 interface AdminPaginationProps {
   page: number
@@ -9,31 +7,18 @@ interface AdminPaginationProps {
   hrefFor: (page: number) => string
 }
 
-/** Previous / next links for admin lists, rendered on the server. Hidden when there is one page. */
+/**
+ * Previous / next links for admin lists. Hidden when there is one page. Runs where the list page
+ * runs (a Server Component), so only the two addresses, never `hrefFor`, reach the browser.
+ */
 export function AdminPagination({ page, totalPages, hrefFor }: Readonly<AdminPaginationProps>) {
   if (totalPages <= 1) return null
-
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-center gap-3">
-      {page > 1 && (
-        <Button asChild variant="outline">
-          <Link href={hrefFor(page - 1)}>
-            <ChevronLeft aria-hidden="true" />
-            Previous
-          </Link>
-        </Button>
-      )}
-      <p className="text-sm text-muted-foreground">
-        Page {page} of {totalPages}
-      </p>
-      {page < totalPages && (
-        <Button asChild variant="outline">
-          <Link href={hrefFor(page + 1)}>
-            Next
-            <ChevronRight aria-hidden="true" />
-          </Link>
-        </Button>
-      )}
-    </nav>
+    <PaginationLinks
+      page={page}
+      totalPages={totalPages}
+      previousHref={page > 1 ? hrefFor(page - 1) : undefined}
+      nextHref={page < totalPages ? hrefFor(page + 1) : undefined}
+    />
   )
 }

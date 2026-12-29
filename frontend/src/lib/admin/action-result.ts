@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { friendlyMessage } from '@/lib/api/error-messages'
+import { type ErrorMessages, friendlyMessage } from '@/lib/api/error-messages'
 import { zodFieldErrors } from '@/lib/validation/field-errors'
 
 // The one result every admin Server Action and the upload route return
@@ -51,17 +51,26 @@ function failure(message: string, fieldErrors: Partial<Record<string, string>>):
 
 /**
  * Maps an API error: the action's own message for the code (on a field when given), else the shared
- * friendly message; the API's field errors are kept only for fields this form has.
+ * friendly message (from `errors`, the visitor's language); the API's field errors are kept only for
+ * fields this form has.
  */
-export function toFailure(error: ApiErrorLike, messages: CodeMessages, fields: readonly string[] = []): AdminActionFailure {
+export function toFailure(
+  error: ApiErrorLike,
+  messages: CodeMessages,
+  fields: readonly string[] = [],
+  errors?: ErrorMessages,
+): AdminActionFailure {
   const entry = messages[error.code]
   const fieldErrors = pickFields(error.fieldErrors, fields)
-  if (entry === undefined) return failure(friendlyMessage(error.code), fieldErrors)
+  if (entry === undefined) return failure(friendlyMessage(error.code, errors), fieldErrors)
   if (typeof entry === 'string') return failure(entry, fieldErrors)
   return failure(entry.message, { ...fieldErrors, [entry.field]: entry.message })
 }
 
-/** Input that failed the form's schema on the server: field messages, no API call. */
-export function invalidInput(error: z.ZodError): AdminActionFailure {
-  return failure(CHECK_FIELDS_MESSAGE, zodFieldErrors(error))
+/**
+ * Input that failed the form's schema on the server: field messages, no API call. The summary comes
+ * from `errors` (the visitor's language) when given.
+ */
+export function invalidInput(error: z.ZodError, errors?: ErrorMessages): AdminActionFailure {
+  return failure(errors?.validationFailed ?? CHECK_FIELDS_MESSAGE, zodFieldErrors(error))
 }

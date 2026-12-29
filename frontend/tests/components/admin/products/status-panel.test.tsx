@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { missingText, StatusPanel } from '@/components/admin/products/status-panel'
 import { setProductStatusAction } from '@/lib/admin/products/actions'
+import { ar } from '@/i18n/dictionaries/ar'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 vi.mock('@/lib/admin/products/actions', () => ({ setProductStatusAction: vi.fn() }))
 
@@ -64,5 +66,35 @@ describe('StatusPanel', () => {
 describe('missingText', () => {
   it('says nothing when nothing is missing', () => {
     expect(missingText({ variants: false, images: false })).toBeUndefined()
+  })
+})
+
+describe('StatusPanel in Arabic', () => {
+  it('shows the status, hints and confirmation in Arabic, with the name kept as entered', async () => {
+    action.mockResolvedValue({ ok: true, notice: ar.admin.products.messages.deactivated })
+    renderWithI18n(<StatusPanel productId={7} productName="Test Hoodie" isActive />, 'ar')
+    expect(screen.getByRole('heading', { name: 'الحالة' })).toBeInTheDocument()
+    expect(screen.getByText('متاح')).toBeInTheDocument()
+    expect(screen.getByText('العملاء يقدروا يلاقوا المنتج ده ويشتروه.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'وقفه' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'توقف Test Hoodie؟' })
+    expect(within(dialog).getByText('Test Hoodie').tagName).toBe('BDI')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'وقفه' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(ar.admin.products.messages.deactivated)
+  })
+
+  it('names what is missing in Arabic', async () => {
+    action.mockResolvedValue({ ok: false, message: ar.admin.products.messages.notReady, missing: { variants: true, images: false } })
+    renderWithI18n(<StatusPanel productId={7} productName="Test Hoodie" isActive={false} />, 'ar')
+    expect(screen.getByText('المنتج ده مستخبي من المتجر.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'شغله' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(`${ar.admin.products.messages.notReady} لسه مفيهوش أنواع.`)
+  })
+
+  it('has every missing text in Arabic', () => {
+    const m = ar.admin.products.status
+    expect(missingText({ variants: true, images: true }, m)).toBe(m.missingBoth)
+    expect(missingText({ variants: false, images: true }, m)).toBe(m.missingImages)
+    expect(missingText({ variants: false, images: false }, m)).toBeUndefined()
   })
 })

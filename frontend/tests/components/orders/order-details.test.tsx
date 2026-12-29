@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { OrderDetails } from '@/components/orders/order-details'
+import { formatCairoDate } from '@/lib/format/date'
 import { confirmedOrder, pendingOrder } from '../../fixtures/orders'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const valueOf = (term: string) => screen.getByText(term, { selector: 'dt' }).nextSibling
 
@@ -56,5 +58,21 @@ describe('OrderDetails (FR-030)', () => {
   it.each(['Confirmed', 'Shipped', 'Delivered', 'Cancelled'] as const)('offers no cancel for a %s order (AC 9)', (status) => {
     render(<OrderDetails order={{ ...confirmedOrder, status, canCancel: false }} />)
     expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument()
+  })
+})
+
+describe('OrderDetails in Arabic', () => {
+  it('labels everything in Arabic, with Arabic dates, keeping the stored data as entered', () => {
+    renderWithI18n(<OrderDetails order={pendingOrder} />, 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'طلب ORD-0009' })).toBeInTheDocument()
+    expect(screen.getByText('مستني التأكيد')).toBeInTheDocument()
+    expect(valueOf('اتعمل في')).toHaveTextContent(formatCairoDate(pendingOrder.createdAt, 'ar'))
+    expect(valueOf('الدفع')).toHaveTextContent('كاش عند الاستلام')
+    const items = within(screen.getByRole('region', { name: 'المنتجات' })).getAllByRole('listitem')
+    expect(within(items[0]).getByText('Basic Ribbed Top').tagName).toBe('BDI')
+    const shipping = screen.getByRole('region', { name: 'الشحن لـ' })
+    expect(within(shipping).getByText('+201000000002').tagName).toBe('BDI')
+    expect(shipping).toHaveTextContent('ملاحظات: Call before delivery')
+    expect(screen.getByRole('button', { name: 'الغي الطلب' })).toBeInTheDocument()
   })
 })

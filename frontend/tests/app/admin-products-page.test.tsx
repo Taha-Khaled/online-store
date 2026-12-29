@@ -1,11 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminProductsPage, { metadata } from '@/app/admin/products/page'
+import AdminProductsPage, { generateMetadata } from '@/app/admin/products/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminProduct, adminVariant } from '../fixtures/admin'
 import { adminUser, authResponse } from '../fixtures/auth'
 import { createCookieJar, type CookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { redirectTarget } from '../helpers/redirect'
 import { setAdminProducts } from '../msw/admin'
 import { apiError } from '../msw/handlers'
@@ -59,7 +60,7 @@ describe('admin products page (US2, FR-011)', () => {
   it('lists active and inactive products with the API defaults (AC 3)', async () => {
     const seen = captureProductsQuery()
     render(await page())
-    expect(metadata.title).toBe('Products')
+    expect((await generateMetadata()).title).toBe('Products')
     expect(screen.getByRole('heading', { level: 1, name: 'Products' })).toBeInTheDocument()
     expect(Object.fromEntries(seen.params!)).toEqual({ sort: 'newest', page: '1', pageSize: '20' })
     expect(rowNames()).toEqual(['Slim Fit Chinos', 'Classic Cotton T-Shirt'])
@@ -107,5 +108,19 @@ describe('admin products page (US2, FR-011)', () => {
   it('lets other API errors reach the error page', async () => {
     server.use(http.get(`${API}/api/admin/lookups`, () => apiError(500, 'internalError', 'Unexpected error.')))
     await expect(page()).rejects.toMatchObject({ code: 'internalError' })
+  })
+})
+
+describe('admin products page in Arabic', () => {
+  it('shows the title, count and empty message in Arabic', async () => {
+    jar.set('locale', 'ar')
+    expect((await generateMetadata()).title).toBe('المنتجات')
+    renderWithI18n(await page(), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'المنتجات' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'منتج جديد' })).toHaveAttribute('href', '/admin/products/new')
+    expect(screen.getByRole('status')).toHaveTextContent(/منتج/)
+    setAdminProducts([])
+    renderWithI18n(await page(), 'ar')
+    expect(screen.getByText('مفيش منتجات بالفلاتر دي.')).toBeInTheDocument()
   })
 })

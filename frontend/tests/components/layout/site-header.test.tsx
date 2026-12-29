@@ -1,8 +1,27 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SiteHeader } from '@/components/layout/site-header'
+import { renderWithI18n } from '../../helpers/i18n'
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
 
 describe('SiteHeader', () => {
+  it('offers the other language on every page', () => {
+    render(<SiteHeader />)
+    expect(screen.getByRole('button', { name: 'العربية' })).toBeInTheDocument()
+  })
+
+  it('offers English on an Arabic page, with an Arabic search', () => {
+    renderWithI18n(<SiteHeader />, 'ar')
+    expect(screen.getByRole('button', { name: 'English' })).toBeInTheDocument()
+    const form = screen.getByRole('search')
+    expect(within(form).getByRole('searchbox', { name: 'بحث في المنتجات' })).toHaveAttribute('placeholder', 'بحث عن منتج')
+    expect(within(form).getByRole('button', { name: 'بحث' })).toBeInTheDocument()
+  })
+
   it('links the logo to the home page', () => {
     render(<SiteHeader />)
     expect(screen.getByRole('link', { name: 'Store' })).toHaveAttribute('href', '/')

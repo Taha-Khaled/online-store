@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { GuestCartCount } from '@/components/layout/guest-cart-count'
 import { addToGuestCart, clearGuestCart, GUEST_CART_KEY, setGuestQuantity } from '@/lib/cart/guest-cart-store'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const top = { variantId: 902, slug: 'basic-ribbed-top', quantity: 2 }
 
@@ -26,6 +27,12 @@ describe('GuestCartCount', () => {
     expect(screen.getByRole('link', { name: 'Cart, 2 items' })).toHaveTextContent('2')
     act(() => setGuestQuantity(902, 4))
     expect(screen.getByRole('link', { name: 'Cart, 4 items' })).toBeInTheDocument()
+  })
+
+  it('names the guest count in Arabic', () => {
+    addToGuestCart(top, 5)
+    renderWithI18n(<GuestCartCount />, 'ar')
+    expect(screen.getByRole('link', { name: 'السلة، قطعتين' })).toHaveTextContent('2')
   })
 
   it('follows another tab (AC 2)', () => {

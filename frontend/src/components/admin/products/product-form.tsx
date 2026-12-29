@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type FormEvent, useRef, useState, useTransition } from 'react'
+import { type FormEvent, type ReactNode, useRef, useState, useTransition } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import { FormError } from '@/components/auth/action-failure'
@@ -11,17 +11,22 @@ import { Notice } from '@/components/admin/notice'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useI18n } from '@/i18n/client'
+import { adminEn } from '@/i18n/dictionaries/admin-en'
+import { interpolateNodes } from '@/i18n/format'
 import type { AdminActionFailure } from '@/lib/admin/action-result'
 import { createProductAction, updateProductAction } from '@/lib/admin/products/actions'
-import { PRODUCT_FIELDS, type ProductFormValues, productSchema } from '@/lib/admin/products/schema'
+import { createProductSchema, PRODUCT_FIELDS, type ProductFormValues, type productSchema } from '@/lib/admin/products/schema'
 import { slugify } from '@/lib/admin/slugify'
 import type { Lookups } from '@/lib/api/admin/types'
 import { ChildCategoryOptions } from './child-category-options'
 
 type ProductOutput = z.output<typeof productSchema>
 
-export const SLUG_KEPT_MESSAGE = 'The current slug is kept.'
-export const SAVED_MESSAGE = 'Product details saved.'
+type FormMessages = typeof adminEn.products.form
+
+export const SLUG_KEPT_MESSAGE = adminEn.products.form.slugKept
+export const SAVED_MESSAGE = adminEn.products.form.saved
 
 interface ProductFormProps {
   categories: Lookups['categories']
@@ -31,15 +36,15 @@ interface ProductFormProps {
 
 const EMPTY: Partial<ProductFormValues> = { name: '', slug: '', description: '', isFeatured: false }
 
-function SlugHint({ editing, name, slug }: Readonly<{ editing: boolean; name: string; slug: string }>) {
-  if (slug.trim() !== '') return null
-  if (editing) return <p className="text-sm text-muted-foreground">{SLUG_KEPT_MESSAGE}</p>
+function slugHintText(m: FormMessages, editing: boolean, name: string): ReactNode {
+  if (editing) return m.slugKept
   const preview = slugify(name)
-  return (
-    <p className="text-sm text-muted-foreground">
-      {preview ? `Leave empty to use: ${preview}` : 'Leave empty to generate it from the name.'}
-    </p>
-  )
+  return preview ? interpolateNodes(m.slugPreview, { slug: <bdi>{preview}</bdi> }) : m.slugGenerated
+}
+
+function SlugHint({ m, editing, name, slug }: Readonly<{ m: FormMessages; editing: boolean; name: string; slug: string }>) {
+  if (slug.trim() !== '') return null
+  return <p className="text-sm text-muted-foreground">{slugHintText(m, editing, name)}</p>
 }
 
 /**
@@ -50,6 +55,8 @@ function SlugHint({ editing, name, slug }: Readonly<{ editing: boolean; name: st
  */
 export function ProductForm({ categories, product }: Readonly<ProductFormProps>) {
   const editing = product !== undefined
+  const { t } = useI18n()
+  const m = t.admin.products.form
   const [formError, setFormError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -61,7 +68,7 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
     control,
     formState: { errors },
   } = useForm<ProductFormValues, unknown, ProductOutput>({
-    resolver: zodResolver(productSchema),
+    resolver: zodResolver(createProductSchema(t.admin.products.validation)),
     defaultValues: product?.values ?? EMPTY,
   })
   const [name, slug] = useWatch({ control, name: ['name', 'slug'] })
@@ -95,16 +102,16 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(save)(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-4" aria-label="Product details">
+    <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-4" aria-label={m.label}>
       <FormError message={formError} />
-      {saved && <Notice kind="status">{SAVED_MESSAGE}</Notice>}
-      <FormField id="product-name" label="Name" error={errors.name?.message} {...register('name')} />
+      {saved && <Notice kind="status">{m.saved}</Notice>}
+      <FormField id="product-name" label={m.name} error={errors.name?.message} {...register('name')} />
       <div className="flex flex-col gap-1.5">
-        <FormField id="product-slug" label="Slug (optional)" error={errors.slug?.message} {...register('slug')} />
-        <SlugHint editing={editing} name={name ?? ''} slug={slug ?? ''} />
+        <FormField id="product-slug" label={m.slug} error={errors.slug?.message} {...register('slug')} />
+        <SlugHint m={m} editing={editing} name={name ?? ''} slug={slug ?? ''} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-description">Description</Label>
+        <Label htmlFor="product-description">{m.description}</Label>
         <Textarea
           id="product-description"
           rows={4}
@@ -120,7 +127,7 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
       </div>
       <FormField
         id="product-price"
-        label="Price (EGP)"
+        label={m.price}
         type="number"
         inputMode="decimal"
         step="0.01"
@@ -129,14 +136,14 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
         {...register('price', { valueAsNumber: true })}
       />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-category">Category</Label>
+        <Label htmlFor="product-category">{m.category}</Label>
         <NativeSelect
           id="product-category"
           aria-invalid={errors.categoryId ? true : undefined}
           aria-describedby={errors.categoryId ? 'product-category-error' : undefined}
           {...register('categoryId', { valueAsNumber: true })}
         >
-          <option value="">Choose a category</option>
+          <option value="">{m.chooseCategory}</option>
           <ChildCategoryOptions categories={categories} />
         </NativeSelect>
         {errors.categoryId && (
@@ -147,10 +154,10 @@ export function ProductForm({ categories, product }: Readonly<ProductFormProps>)
       </div>
       <div className="flex items-center gap-2">
         <input id="product-featured" type="checkbox" className="size-4 accent-primary" {...register('isFeatured')} />
-        <Label htmlFor="product-featured">Featured</Label>
+        <Label htmlFor="product-featured">{m.featured}</Label>
       </div>
       <Button type="submit" className="self-start" disabled={pending}>
-        {editing ? 'Save details' : 'Create product'}
+        {editing ? m.save : m.create}
       </Button>
     </form>
   )

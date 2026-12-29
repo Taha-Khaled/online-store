@@ -2,6 +2,7 @@
 import { http, HttpResponse } from 'msw'
 import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
 import { cancelOrderAction, placeOrderAction } from '@/lib/orders/actions'
@@ -34,6 +35,15 @@ beforeEach(() => {
 })
 
 describe('placeOrderAction', () => {
+  it('validates the details again on the server in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(placeOrderAction({ ...shipping, city: 'C' })).resolves.toEqual({
+      ok: false,
+      fieldErrors: { city: ar.validation.cityMin },
+    })
+    expect(callCount('POST /api/orders')).toBe(0)
+  })
+
   it('places the order, refreshes the header and goes to the confirmation (AC 6)', async () => {
     setServerCart([cartItem(RIBBED_TOP_WHITE_S, 2)])
     const target = await redirectTarget(placeOrderAction(shipping))
@@ -93,6 +103,16 @@ describe('placeOrderAction', () => {
     })
   })
 
+  it('calls an item it cannot match "منتج" for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    server.use(
+      http.post(`${API}/api/orders`, () =>
+        apiError(409, 'cartChanged', 'Changed.', undefined, { items: [{ itemId: 999, variantId: 5, status: 'unavailable', maxQuantity: 0 }] }),
+      ),
+    )
+    await expect(placeOrderAction(shipping)).resolves.toMatchObject({ changedItems: [{ name: 'منتج' }] })
+  })
+
   it('still reports the changes when the cart cannot be read to name them', async () => {
     server.use(
       http.post(`${API}/api/orders`, () =>
@@ -116,6 +136,18 @@ describe('placeOrderAction', () => {
   it('asks to try again after a checkout conflict, keeping the form', async () => {
     server.use(http.post(`${API}/api/orders`, () => apiError(409, 'checkoutConflict', 'Conflict.')))
     await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: 'Please try again.' })
+  })
+
+  it('asks to try again in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/orders`, () => apiError(409, 'checkoutConflict', 'Conflict.')))
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: ar.errors.checkoutConflict })
+  })
+
+  it('uses the Arabic generic message for a validation failure without known fields', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/orders`, () => apiError(400, 'validationFailed', 'Invalid.', { other: ['x'] })))
+    await expect(placeOrderAction(shipping)).resolves.toEqual({ ok: false, formError: ar.errors.validationFailed })
   })
 
   it("puts the API's field errors on the matching fields", async () => {
@@ -170,6 +202,11 @@ describe('cancelOrderAction (FR-031)', () => {
     server.use(http.post(`${API}/api/orders/:id/cancel`, () => apiError(409, 'orderConflict', 'Conflict.')))
     await expect(cancelOrderAction({ orderId: pendingOrder.id })).resolves.toEqual({ ok: false, message: 'Please try again.' })
     expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('reports an unknown order in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    await expect(cancelOrderAction({ orderId: 12345 })).resolves.toEqual({ ok: false, message: ar.errors.orderNotFound })
   })
 
   it('reports an unknown order', async () => {

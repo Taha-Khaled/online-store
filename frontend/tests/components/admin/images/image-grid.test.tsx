@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ImageGrid, type GridImage } from '@/components/admin/images/image-grid'
 import { deleteImageAction, updateImageAction } from '@/lib/admin/images/actions'
+import { renderWithI18n } from '../../../helpers/i18n'
 
 vi.mock('@/lib/admin/images/actions', () => ({ updateImageAction: vi.fn(), deleteImageAction: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
@@ -135,5 +136,52 @@ describe('ImageGrid', () => {
     await userEvent.type(screen.getByRole('spinbutton', { name: 'Display order for Black image 2' }), '9')
     rerender(<ImageGrid productId={1} images={[IMAGES[1], { ...IMAGES[2], displayOrder: 3 }]} colors={[]} />)
     expect(screen.getByRole('spinbutton', { name: 'Display order for Black image 2' })).toHaveValue(3)
+  })
+})
+
+describe('ImageGrid in Arabic', () => {
+  const renderArabic = (images = IMAGES) =>
+    renderWithI18n(<ImageGrid productId={1} images={images} colors={[{ id: 1, name: 'Black' }]} />, 'ar')
+
+  it('groups and labels the images in Arabic, keeping color names as entered', () => {
+    renderArabic()
+    expect(screen.getByRole('heading', { name: 'الصور' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Black', 'White', 'من غير لون'])
+    const first = screen.getByRole('listitem', { name: 'Black صورة 1' })
+    expect(within(first).getByText('الأساسية')).toBeInTheDocument()
+    expect(within(first).getByText('الصورة الأساسية')).toBeInTheDocument()
+    expect(within(first).getByRole('spinbutton', { name: 'ترتيب Black صورة 1' })).toHaveValue(1)
+    expect(within(screen.getByRole('listitem', { name: 'Black صورة 2' })).getByRole('button', { name: 'خلي Black صورة 2 الأساسية' })).toHaveTextContent('خليها الأساسية')
+  })
+
+  it('says in Arabic when there are no images', () => {
+    renderArabic([])
+    expect(screen.getByText('لسه مفيش صور. ارفع واحدة تحت.')).toBeInTheDocument()
+  })
+
+  it('makes an image main, saves its order and deletes it with Arabic messages', async () => {
+    update.mockResolvedValue({ ok: true })
+    remove.mockResolvedValue({ ok: true })
+    renderArabic()
+    const second = () => screen.getByRole('listitem', { name: 'Black صورة 2' })
+    await userEvent.click(within(second()).getByRole('button', { name: 'خلي Black صورة 2 الأساسية' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Black صورة 2 بقت الصورة الأساسية.')
+
+    const order = within(second()).getByRole('spinbutton', { name: 'ترتيب Black صورة 2' })
+    await userEvent.clear(order)
+    await userEvent.type(order, '0')
+    await userEvent.click(within(second()).getByRole('button', { name: 'احفظ' }))
+    expect(within(second()).getByRole('alert')).toHaveTextContent('الترتيب لازم يكون من 1 لـ 1,000.')
+    await userEvent.clear(order)
+    await userEvent.type(order, '3')
+    await userEvent.click(within(second()).getByRole('button', { name: 'احفظ' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('ترتيب Black صورة 2 اتحفظ: 3.')
+
+    await userEvent.click(within(second()).getByRole('button', { name: 'امسح Black صورة 2' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'تمسح Black صورة 2؟' })
+    expect(within(dialog).getByText('مش هتقدر ترجع فيها. ولو دي آخر صورة في منتج متاح، هيتشال من المتجر.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'سيب الصورة' })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'امسح' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Black صورة 2 اتمسحت.')
   })
 })

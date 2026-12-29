@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
+import { ar } from '@/i18n/dictionaries/ar'
 import { placeOrderAction } from '@/lib/orders/actions'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('@/lib/orders/actions', () => ({ placeOrderAction: vi.fn() }))
 
@@ -36,6 +38,22 @@ describe('CheckoutForm', () => {
     expect(screen.getByText('City is required.')).toBeInTheDocument()
     expect(screen.getByText('Address is required.')).toBeInTheDocument()
     expect(field('City')).toHaveAttribute('aria-invalid', 'true')
+    expect(action).not.toHaveBeenCalled()
+  })
+
+  it('shows the field messages in Arabic for an Arabic visitor', async () => {
+    renderWithI18n(<CheckoutForm defaultName="" />, 'ar')
+    expect(screen.getByRole('form', { name: 'بيانات الشحن' })).toBeInTheDocument()
+    expect(field('المدينة')).toBeInTheDocument()
+    expect(field('العنوان')).toBeInTheDocument()
+    expect(field('ملاحظات (اختياري)')).toBeInTheDocument()
+    expect(screen.getByText('الدفع: كاش عند الاستلام. هتدفع لما طلبك يوصل.')).toBeInTheDocument()
+    await userEvent.type(field('رقم الموبايل'), '0100abc')
+    await userEvent.click(screen.getByRole('button', { name: 'أكد الطلب' }))
+    expect(await screen.findByText(ar.validation.fullNameRequired)).toBeInTheDocument()
+    expect(screen.getByText(ar.validation.phoneFormat)).toBeInTheDocument()
+    expect(screen.getByText(ar.validation.cityRequired)).toBeInTheDocument()
+    expect(screen.getByText(ar.validation.addressRequired)).toBeInTheDocument()
     expect(action).not.toHaveBeenCalled()
   })
 

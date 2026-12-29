@@ -92,6 +92,11 @@ Removed sections:
   - Reason: 005-frontend-store analysis finding D1; local development runs over plain HTTP, and
     Deployment already requires HTTPS before release.
 
+1.8.3 → 1.9.0 (MINOR):
+  - Project Context: "English only, LTR" → English and Arabic (RTL) for the storefront and the
+    admin dashboard.
+  - Reason: 008-theme-and-languages (research R13), requested by the developer.
+
 Follow-up TODOs:
   - None.
 
@@ -103,7 +108,8 @@ Note: this report is review scratch material; remove it before committing the fi
 ## Project Context
 
 A single online store (not a multi-vendor platform) selling clothes and shoes.
-Built as a proof of concept for .NET. English only, LTR, EGP only.
+Built as a proof of concept for .NET. English and Arabic (RTL) for the storefront and the admin
+dashboard; EGP only.
 Two roles: **Admin** (store owner) and **Customer**. Guests can browse and use the cart but
 must log in to check out.
 
@@ -339,4 +345,4 @@ this section applies.
   Security and Data Access principles checked explicitly (see Quality Gates). Plans produced by
   `/speckit-plan` must pass a Constitution Check against this document.
 
-**Version**: 1.8.3 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-29
+**Version**: 1.9.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-29

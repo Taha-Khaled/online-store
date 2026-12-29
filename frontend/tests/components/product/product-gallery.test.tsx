@@ -2,12 +2,31 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ProductGallery } from '@/components/product/product-gallery'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const BASE = 'http://api.test/images/products'
 
 function mainSrc() {
   return decodeURIComponent(screen.getByRole('img', { name: /–/ }).getAttribute('src') ?? '')
 }
+
+describe('ProductGallery in Arabic', () => {
+  it('names the thumbnails in Arabic', () => {
+    renderWithI18n(
+      <ProductGallery
+        productName="Tee"
+        colorName="Black"
+        images={[
+          { url: `${BASE}/a.jpg`, isMain: true },
+          { url: `${BASE}/b.jpg`, isMain: false },
+        ]}
+      />,
+      'ar',
+    )
+    expect(screen.getByRole('list', { name: 'صور المنتج' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'اعرض صورة 2 من 2' })).toBeInTheDocument()
+  })
+})
 
 describe('ProductGallery', () => {
   it('shows the main image with "<product> – <color>" as alt', () => {

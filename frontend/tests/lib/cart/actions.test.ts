@@ -2,6 +2,7 @@
 import { http, HttpResponse } from 'msw'
 import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
 import { GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 import { writeSession } from '@/lib/auth/cookies'
 import { addToCartAction, clearCartAction, removeCartItemAction, updateCartItemAction } from '@/lib/cart/actions'
@@ -62,6 +63,31 @@ describe('addToCartAction', () => {
       ok: false,
       message: 'There is not enough stock for this item.',
     })
+  })
+
+  it('gives the stock message in Arabic for an Arabic visitor', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/cart/items`, () => apiError(409, 'insufficientStock', 'Not enough stock.')))
+    await expect(addToCartAction({ variantId: 1, quantity: 1 })).resolves.toEqual({ ok: false, message: ar.errors.insufficientStock })
+  })
+
+  it('gives the total still available, or a sold-out size, in Arabic', async () => {
+    jar.set('locale', 'ar')
+    await expect(addToCartAction({ variantId: TSHIRT_BLACK_M, quantity: 2 })).resolves.toEqual({ ok: false, message: 'المتاح كله 1 بس.' })
+    await expect(addToCartAction({ variantId: TSHIRT_WHITE_L, quantity: 1 })).resolves.toEqual({ ok: false, message: 'المقاس ده خلص.' })
+  })
+
+  it('refuses invalid input with the Arabic generic message', async () => {
+    jar.set('locale', 'ar')
+    await expect(addToCartAction(null)).resolves.toEqual({ ok: false, message: ar.errors.generic })
+    await expect(updateCartItemAction({ itemId: 5, quantity: 0 })).resolves.toEqual({ ok: false, message: ar.errors.generic })
+    await expect(removeCartItemAction({ itemId: 0 })).resolves.toEqual({ ok: false, message: ar.errors.generic })
+  })
+
+  it('maps other codes to the Arabic message, never the API text', async () => {
+    jar.set('locale', 'ar')
+    server.use(http.post(`${API}/api/cart/items`, () => apiError(409, 'cartFull', 'Cart is full (server text).')))
+    await expect(addToCartAction({ variantId: 1, quantity: 1 })).resolves.toEqual({ ok: false, message: ar.errors.cartFull })
   })
 
   it.each([

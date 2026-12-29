@@ -1,7 +1,9 @@
+'use client'
+
 import { CartSummary } from '@/components/cart/cart-summary'
+import { useI18n } from '@/i18n/client'
+import { interpolateNodes } from '@/i18n/format'
 import type { OrderDetails as Order } from '@/lib/api/types'
-import { formatCairoDate } from '@/lib/format/date'
-import { formatMoney } from '@/lib/format/money'
 import { CancelOrderButton } from './cancel-order-button'
 import { OrderStatusBadge } from './order-status-badge'
 
@@ -14,22 +16,24 @@ interface OrderDetailsProps {
  * never today's catalog (constitution V). Dates in Cairo time.
  */
 export function OrderDetails({ order }: Readonly<OrderDetailsProps>) {
+  const { t, money, date, number } = useI18n()
+  const m = t.orders
   return (
     <article className="flex flex-col gap-6" aria-labelledby="order-heading">
       <header className="flex flex-wrap items-center gap-3">
         <h1 id="order-heading" className="text-2xl font-semibold">
-          Order {order.orderNumber}
+          {interpolateNodes(m.order, { number: <bdi>{order.orderNumber}</bdi> })}
         </h1>
         <OrderStatusBadge status={order.status} />
       </header>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">Placed</dt>
-        <dd>{formatCairoDate(order.createdAt)}</dd>
-        <dt className="text-muted-foreground">Last updated</dt>
-        <dd>{formatCairoDate(order.updatedAt)}</dd>
-        <dt className="text-muted-foreground">Payment</dt>
-        <dd>Cash on delivery</dd>
+        <dt className="text-muted-foreground">{m.placed}</dt>
+        <dd>{date(order.createdAt)}</dd>
+        <dt className="text-muted-foreground">{m.lastUpdated}</dt>
+        <dd>{date(order.updatedAt)}</dd>
+        <dt className="text-muted-foreground">{m.payment}</dt>
+        <dd>{m.cashOnDelivery}</dd>
       </dl>
 
       <CancelOrderButton orderId={order.id} orderNumber={order.orderNumber} canCancel={order.canCancel} />
@@ -37,21 +41,21 @@ export function OrderDetails({ order }: Readonly<OrderDetailsProps>) {
       <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
         <section aria-labelledby="order-items" className="flex flex-col gap-3">
           <h2 id="order-items" className="text-lg font-semibold">
-            Items
+            {m.items}
           </h2>
           <ul className="flex flex-col">
             {order.items.map((item) => (
               <li key={item.productVariantId} className="flex justify-between gap-4 border-b py-3 last:border-b-0">
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-medium">{item.productName}</span>
-                  <span className="text-sm text-muted-foreground">
+                  <bdi className="font-medium">{item.productName}</bdi>
+                  <bdi className="text-sm text-muted-foreground">
                     {item.colorName} / {item.sizeName}
-                  </span>
+                  </bdi>
                   <span className="text-sm">
-                    {formatMoney(item.unitPrice)} × {item.quantity}
+                    {money(item.unitPrice)} × {number(item.quantity)}
                   </span>
                 </div>
-                <span className="font-semibold tabular-nums">{formatMoney(item.lineTotal)}</span>
+                <span className="font-semibold tabular-nums">{money(item.lineTotal)}</span>
               </li>
             ))}
           </ul>
@@ -61,16 +65,24 @@ export function OrderDetails({ order }: Readonly<OrderDetailsProps>) {
           <CartSummary cart={{ subtotal: order.subtotal, shipping: { fee: order.shippingFee, total: order.total, canCheckout: false } }} />
           <section aria-labelledby="order-shipping" className="flex flex-col gap-1 text-sm">
             <h2 id="order-shipping" className="text-lg font-semibold">
-              Shipping to
+              {m.shippingTo}
             </h2>
-            <p>{order.shippingName}</p>
-            <p>{order.shippingPhone}</p>
-            <p>{order.addressLine}</p>
-            <p>{order.city}</p>
+            <p>
+              <bdi>{order.shippingName}</bdi>
+            </p>
+            <p>
+              <bdi>{order.shippingPhone}</bdi>
+            </p>
+            <p>
+              <bdi>{order.addressLine}</bdi>
+            </p>
+            <p>
+              <bdi>{order.city}</bdi>
+            </p>
             {order.notes && (
               <p className="mt-2">
-                <span className="text-muted-foreground">Notes: </span>
-                {order.notes}
+                <span className="text-muted-foreground">{m.notes}</span>
+                <bdi>{order.notes}</bdi>
               </p>
             )}
           </section>

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ClearCartButton } from '@/components/cart/clear-cart-button'
+import { renderWithI18n } from '../../helpers/i18n'
 
 describe('ClearCartButton', () => {
   it('clears only after the user confirms', async () => {
@@ -28,5 +29,16 @@ describe('ClearCartButton', () => {
   it('can be disabled', () => {
     render(<ClearCartButton onConfirm={vi.fn()} disabled />)
     expect(screen.getByRole('button', { name: 'Clear cart' })).toBeDisabled()
+  })
+})
+
+describe('ClearCartButton in Arabic', () => {
+  it('asks for confirmation in Arabic', async () => {
+    const onConfirm = vi.fn()
+    renderWithI18n(<ClearCartButton onConfirm={onConfirm} />, 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'فضي السلة' }))
+    expect(screen.getByRole('alertdialog', { name: 'متأكد إنك عايز تفضي السلة؟' })).toHaveTextContent('كل المنتجات اللي في سلتك هتتشال.')
+    await userEvent.click(screen.getByRole('button', { name: 'لأ، سيب المنتجات' }))
+    expect(onConfirm).not.toHaveBeenCalled()
   })
 })

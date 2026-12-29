@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { checkoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
+import { ar } from '@/i18n/dictionaries/ar'
+import { en } from '@/i18n/dictionaries/en'
+import { checkoutSchema, createCheckoutSchema, toPlaceOrderInput } from '@/lib/validation/checkout-schema'
 
 const valid = {
   shippingName: 'Demo Customer',
@@ -13,6 +15,36 @@ function errorFor(input: Record<string, unknown>, field: string): string | undef
   const result = checkoutSchema.safeParse(input)
   return result.success ? undefined : result.error.issues.find((issue) => issue.path[0] === field)?.message
 }
+
+describe('createCheckoutSchema (008 research R7)', () => {
+  it('builds the English schema by default and each language once', () => {
+    expect(createCheckoutSchema(en.validation)).toBe(checkoutSchema)
+    expect(createCheckoutSchema(ar.validation)).toBe(createCheckoutSchema(ar.validation))
+  })
+
+  it.each([
+    ['shippingName', '', 'fullNameRequired'],
+    ['shippingName', 'A', 'fullNameMin'],
+    ['shippingName', 'a'.repeat(101), 'fullNameMax'],
+    ['shippingPhone', '', 'phoneRequired'],
+    ['shippingPhone', '0100abc', 'phoneFormat'],
+    ['shippingPhone', '1'.repeat(21), 'phoneMax'],
+    ['city', '   ', 'cityRequired'],
+    ['city', 'C', 'cityMin'],
+    ['city', 'c'.repeat(101), 'cityMax'],
+    ['addressLine', '', 'addressRequired'],
+    ['addressLine', 'Main', 'addressMin'],
+    ['addressLine', 'a'.repeat(301), 'addressMax'],
+    ['notes', 'n'.repeat(501), 'notesMax'],
+  ] as const)('refuses %s = %j in Arabic', (field, value, key) => {
+    const result = createCheckoutSchema(ar.validation).safeParse({ ...valid, [field]: value })
+    expect(result.error?.issues.find((issue) => issue.path[0] === field)?.message).toBe(ar.validation[key])
+  })
+
+  it('accepts the same valid details in Arabic', () => {
+    expect(createCheckoutSchema(ar.validation).safeParse(valid).success).toBe(true)
+  })
+})
 
 describe('checkoutSchema (003 FR-014)', () => {
   it('accepts valid details and trims every field', () => {

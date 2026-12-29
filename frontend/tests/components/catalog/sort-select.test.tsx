@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SortSelect } from '@/components/catalog/sort-select'
 import { parseProductQuery } from '@/lib/catalog/product-query'
+import { renderWithI18n } from '../../helpers/i18n'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -19,6 +20,17 @@ describe('SortSelect', () => {
       'Price: low to high',
       'Price: high to low',
       'Name: A to Z',
+    ])
+  })
+
+  it('labels the sorts in Arabic', () => {
+    renderWithI18n(<SortSelect query={parseProductQuery({})} />, 'ar')
+    expect(screen.getByRole('combobox', { name: 'رتب حسب' })).toBeInTheDocument()
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'الأحدث',
+      'السعر: من الأرخص للأغلى',
+      'السعر: من الأغلى للأرخص',
+      'الاسم: من أ لـ ي',
     ])
   })
 

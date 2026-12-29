@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { ar } from '@/i18n/dictionaries/ar'
+import { en } from '@/i18n/dictionaries/en'
 import { friendlyMessage, GENERIC_ERROR_MESSAGE } from '@/lib/api/error-messages'
 
 describe('friendlyMessage', () => {
@@ -43,5 +45,40 @@ describe('friendlyMessage', () => {
 
   it.each(['internalError', 'unexpected', 'somethingNew'])('falls back to the generic message for %s', (code) => {
     expect(friendlyMessage(code)).toBe(GENERIC_ERROR_MESSAGE)
+  })
+
+  it('is the English generic message', () => {
+    expect(GENERIC_ERROR_MESSAGE).toBe('Something went wrong. Please try again.')
+  })
+
+  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])('never reads inherited properties: %s → generic', (code) => {
+    expect(friendlyMessage(code)).toBe(GENERIC_ERROR_MESSAGE)
+    expect(friendlyMessage(code, ar.errors)).toBe(ar.errors.generic)
+  })
+
+  it('never returns text sent by the server as the code', () => {
+    const serverText = 'SqlException: Timeout expired at Store.API'
+    expect(friendlyMessage(serverText)).toBe(GENERIC_ERROR_MESSAGE)
+    expect(friendlyMessage(serverText, ar.errors)).toBe(ar.errors.generic)
+  })
+})
+
+describe('friendlyMessage in Arabic', () => {
+  const codes = Object.keys(en.errors).filter((code) => code !== 'generic') as (keyof typeof en.errors)[]
+
+  it.each(codes)('has an Arabic message for %s, different from the English one', (code) => {
+    const message = friendlyMessage(code, ar.errors)
+    expect(message).toBe(ar.errors[code])
+    expect(message).toMatch(/[\u0600-\u06FF]/)
+    expect(message).not.toBe(en.errors[code])
+  })
+
+  it('says incorrect email or password in Arabic without revealing which', () => {
+    expect(friendlyMessage('invalidCredentials', ar.errors)).toBe(ar.errors.invalidCredentials)
+  })
+
+  it.each(['internalError', 'somethingNew'])('falls back to the Arabic generic message for %s', (code) => {
+    expect(friendlyMessage(code, ar.errors)).toBe(ar.errors.generic)
+    expect(ar.errors.generic).toMatch(/[\u0600-\u06FF]/)
   })
 })

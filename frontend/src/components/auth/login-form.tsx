@@ -4,9 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n/client'
 import { loginAction } from '@/lib/auth/actions'
 import { readGuestCart } from '@/lib/cart/guest-cart-store'
-import { type LoginField, type LoginInput, loginSchema } from '@/lib/validation/auth-schemas'
+import { authSchemas, type LoginField, type LoginInput } from '@/lib/validation/auth-schemas'
 import { applyActionFailure, FormError } from './action-failure'
 import { FormField } from './form-field'
 
@@ -14,6 +15,8 @@ const FIELDS: readonly LoginField[] = ['email', 'password']
 
 /** Checked in the browser with the API's rules, then sent to the login Server Action. */
 export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
+  const t = useT()
+  const { loginSchema } = authSchemas(t.validation)
   const [formError, setFormError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const {
@@ -35,17 +38,17 @@ export function LoginForm({ returnUrl }: Readonly<{ returnUrl?: string }>) {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormError message={formError} />
-      <FormField id="login-email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+      <FormField id="login-email" label={t.auth.email} type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
       <FormField
         id="login-password"
-        label="Password"
+        label={t.auth.password}
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...register('password')}
       />
       <Button type="submit" disabled={pending}>
-        {pending ? 'Logging in…' : 'Log in'}
+        {pending ? t.auth.loggingIn : t.auth.logIn}
       </Button>
     </form>
   )
