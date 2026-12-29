@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddToCart } from '@/components/product/add-to-cart'
 import { addToCartAction } from '@/lib/cart/actions'
 import { addToGuestCart, clearGuestCart, readGuestCart } from '@/lib/cart/guest-cart-store'
+import { renderWithI18n } from '../../helpers/i18n'
 
 vi.mock('@/lib/cart/actions', () => ({ addToCartAction: vi.fn() }))
 
@@ -43,6 +44,33 @@ describe('AddToCart for a visitor', () => {
     await userEvent.click(addButton())
     expect(readGuestCart()[0].quantity).toBe(5)
     expect(screen.getByRole('status')).toHaveTextContent('Added to your cart. You can have at most 5 of this item.')
+  })
+
+  it('speaks Arabic: the button, the size hint and each guest message', async () => {
+    const { unmount } = renderWithI18n(<AddToCart mode="guest" slug={SLUG} variant={null} quantity={1} />, 'ar')
+    expect(screen.getByRole('button', { name: 'ضيف للسلة' })).toBeDisabled()
+    expect(screen.getByText('اختار المقاس عشان تضيف المنتج للسلة.')).toBeInTheDocument()
+    unmount()
+
+    renderWithI18n(<AddToCart mode="guest" slug="classic-cotton-t-shirt" variant={{ id: 102, maxQuantity: 1 }} quantity={1} />, 'ar')
+    const add = screen.getByRole('button', { name: 'ضيف للسلة' })
+    await userEvent.click(add)
+    expect(screen.getByRole('status')).toHaveTextContent('اتضاف للسلة.')
+    await userEvent.click(add)
+    expect(screen.getByRole('status')).toHaveTextContent('إنت واخد أقصى كمية من المنتج ده خلاص (1).')
+  })
+
+  it('caps and refuses in Arabic', async () => {
+    addToGuestCart({ variantId: 902, slug: SLUG, quantity: 4 }, 5)
+    const { unmount } = renderWithI18n(<AddToCart mode="guest" slug={SLUG} variant={{ id: 902, maxQuantity: 5 }} quantity={3} />, 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'ضيف للسلة' }))
+    expect(screen.getByRole('status')).toHaveTextContent('اتضاف للسلة. أقصى كمية من المنتج ده 5.')
+    unmount()
+
+    for (let id = 1; id <= 30; id++) addToGuestCart({ variantId: id, slug: SLUG, quantity: 1 }, 5)
+    renderWithI18n(<AddToCart mode="guest" slug={SLUG} variant={{ id: 777, maxQuantity: 5 }} quantity={1} />, 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'ضيف للسلة' }))
+    expect(screen.getByRole('status')).toHaveTextContent('سلتك اتملت (30 منتج مختلف).')
   })
 
   it('refuses a 31st different item', async () => {

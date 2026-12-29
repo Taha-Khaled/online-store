@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProductPage, { generateMetadata } from '@/app/(store)/products/[slug]/page'
 import { writeSession } from '@/lib/auth/cookies'
 import { adminUser, authResponse, customerUser } from '../fixtures/auth'
+import { formatMoney } from '@/lib/format/money'
 import { createCookieJar } from '../helpers/cookie-jar'
+import { renderWithI18n } from '../helpers/i18n'
 import { apiError, callCount } from '../msw/handlers'
 import { server } from '../msw/server'
 
@@ -17,6 +19,18 @@ beforeEach(() => {
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) })
 const NBSP = ' '
+
+describe('product page in Arabic', () => {
+  it('shows the Arabic price and labels, keeping product data as entered', async () => {
+    jar.set('locale', 'ar')
+    renderWithI18n(await ProductPage(params('classic-cotton-t-shirt')), 'ar')
+    expect(screen.getByRole('heading', { level: 1, name: 'Classic Cotton T-Shirt' }).firstElementChild?.tagName).toBe('BDI')
+    expect(screen.getByText(formatMoney(350, 'ar'), { normalizer: (text) => text })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'مسار الصفحة' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'T-Shirts' })).toHaveAttribute('href', '/products?category=men-t-shirts')
+    expect(screen.getByRole('button', { name: 'ضيف للسلة' })).toBeInTheDocument()
+  })
+})
 
 describe('product page', () => {
   it('shows the product with its price, category and color picker', async () => {
