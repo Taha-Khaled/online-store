@@ -53,7 +53,7 @@ jobs:
           Copy-Item .next/standalone $site -Recurse
           Copy-Item .next/static (Join-Path $site '.next/static') -Recurse
           Copy-Item public (Join-Path $site 'public') -Recurse
-          Copy-Item .env.production, deploy/web.config, deploy/start.mjs $site
+          Copy-Item .env.production, deploy/web.config $site
           if (-not (Test-Path (Join-Path $site 'server.js'))) { throw 'server.js is missing from the standalone output.' }
           "SITE_DIR=$site" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
